@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سلمان فود">
+<title>سلمان فود</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#f6f4f1;--card:#fff;--ink:#241a19;--mute:#6f6361;--line:#e3dcd8;--pri:#c8202a;--onpri:#fff;--acc:#f0b400;--onacc:#2a2000;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161111;--card:#211a1a;--ink:#f4ecea;--mute:#a69895;--line:#3a2f2e;--pri:#ff6b6b;--onpri:#2a0a0a;--err:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6;padding-top:env(safe-area-inset-top,0px)}
+#app{max-width:480px;margin:0 auto;padding:0 16px 120px}
+header{padding:20px 0 8px}
+h1{font-size:28px;font-weight:800;margin:0;color:var(--pri)}
+.sub{color:var(--mute);margin:0;font-size:14px}
+.sub a{color:var(--pri);font-weight:600;text-decoration:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:6px 16px;border-radius:99px;cursor:pointer}
+.chips button.on{background:var(--pri);color:var(--onpri);border-color:var(--pri)}
+.item{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px}
+.item b{display:block}.price{color:var(--mute);font-size:14px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button,.add{border:0;font:inherit;font-weight:800;cursor:pointer;border-radius:10px;min-width:36px;height:36px;background:var(--pri);color:var(--onpri)}
+.qty .m{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+.bar{position:fixed;inset:auto 0 0 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button,.btn{display:flex;justify-content:space-between;width:100%;max-width:448px;margin:0 auto;border:0;background:var(--acc);color:var(--onacc);font:inherit;font-weight:800;padding:14px 18px;border-radius:14px;cursor:pointer;font-size:16px}
+.btn{justify-content:center;max-width:none;margin-top:12px}.btn.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.err{color:var(--err);font-size:13px;margin:4px 0 0}
+.row{display:flex;justify-content:space-between;gap:8px}
+.steps{list-style:none;margin:8px 0 0;padding:0}
+.steps li{display:flex;gap:12px;align-items:center;padding:8px 0;color:var(--mute)}
+.steps i{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);flex:none}
+.steps li.done{color:var(--ink)}.steps li.done i{background:var(--pri);border-color:var(--pri)}
+.steps li.now{color:var(--ink);font-weight:800}.steps li.now i{background:var(--acc);border-color:var(--acc)}
+.tag{font-size:12px;font-weight:800;background:var(--acc);color:var(--onacc);border-radius:99px;padding:2px 10px}
+.ln{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:40px 12px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import{getFirestore,collection,addDoc,doc,onSnapshot,updateDoc,query,orderBy,limit,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+// ألصق هنا إعدادات مشروعك من Firebase Console
+const firebaseConfig={apiKey:"AIzaSyDzZ2x_Q9CzURdCHoWMrXvTbLH7gKxAwyQ",authDomain:"salman-food.firebaseapp.com",projectId:"salman-food",appId:"1:757391993536:web:a1012a95f1f9d723349b25"};
+
+const RAW=[
+['الريزو','ريزو ','سلمان:4500|مدخن:4500|ماغنيت:4500|فلامينكو:4500|هلبينو:4500|سبايسي:4500|مونستر:4500|بالجبن:4500|كوكتيل:4500|تكساس:4000|باربكيو:4500|كلاسك:3500|بدون صوص:3500'],
+['صاح','صاح ','كرسبي:2500|كرسبي سلمان:3000|كرسبي سبايسي:3000|لحم:3000'],
+['جكن فرايز','جكن فرايز ','سلمان:4500|مدخن:4500|ليز:4500|جيتوس:4500|سبايسي:4500|ماغنيت:4500|هلبينو:4500|بلجبن:4500|باربكيو:4500|فلامينكو:4500|لحم:5500|بدون صوص:4000|كلاسك:4000'],
+['فنكر','','فنكر:1000|فنكر دبل:2000|فنكر بالجبن:2500|فنكر سلمان:2500|حلقات بصل:2500'],
+['كرسبي مسحب','كرسبي ','3 قطع:4500|4 قطع:5500|5 قطع:6500|6 قطع:7500'],
+['البركر','','بركر سلمان:4000|بركر سموكد:4000|بركر مشروم:4000|بركر هلبينو:4000|بركر بالجبن:4000|بركر بلو:4000|بركر كينك:6500|بركر ميني وجبه:5500|زنجر:4000|زنجر سبايسي:4000'],
+['الصلصات','','صوص سلمان:500|صوص مدخن:500|صوص جبن:500|باربيكيو:500|صوص تكساس:500|ثومية:500|حمص:1000'],
+['مشروبات','','ببسي:500|بيبسي دايت:500|ميراندا:500|سفن:500|ديو:500|لبن:500']];
+const MENU=RAW.flatMap(([c,p,r])=>r.split('|').map(s=>{const[n,x]=s.split(':');return{c,n:p+n,p:+x}})).map((m,i)=>({...m,id:i}));
+const CATS=[...new Set(MENU.map(m=>m.c))];
+const ST=['جديد','قيد التحضير','جاهز','بالطريق','تم التسليم'];
+const NEXT=['ابدأ التحضير','الطلب جاهز','أرسل مع السائق','تم التسليم'];
+const $=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n).toLocaleString('en')+' د.ع';
+const head=()=>`<header><h1>سلمان فود</h1><p class="sub">قرب جامع الإمام علي • من 8 صباحاً إلى 2 ليلاً • <a href="tel:07752212345">اتصل بنا</a></p></header>`;
+
+if(firebaseConfig.apiKey==='PASTE'){$.innerHTML=head()+'<div class="card">لازم تلصق إعدادات Firebase داخل الملف أولاً (السطر اللي فيه firebaseConfig).</div>';throw 0}
+const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
+
+if(location.hash==='#restaurant'){restaurant()}else{customer()}
+
+// ───────── الزبون ─────────
+function customer(){
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:''},err:{},busy:false,oid:null,st:0,fail:''};
+ try{S.oid=localStorage.getItem('oid')}catch(e){}
+ const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
+ const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+MENU[i].p*q,0);
+ let unsub=null;
+ function watch(){unsub&&unsub();unsub=onSnapshot(doc(db,'orders',S.oid),s=>{if(!s.exists()){S.oid=null;S.scr='menu'}else{S.st=s.data().status||0;S.scr='track'}render()},()=>{S.oid=null;S.scr='menu';render()})}
+ function menu(){
+  const items=MENU.filter(m=>m.c==S.cat).map(m=>{const q=S.cart[m.id]||0;
+  return `<div class="item"><div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)}</span></div>${q?`<div class="qty"><button class="m" data-a="dec" data-v="${m.id}" aria-label="إنقاص">−</button><b>${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>`:`<button class="add" data-a="inc" data-v="${m.id}">أضف</button>`}</div>`}).join('');
+  return `<div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${esc(c)}</button>`).join('')}</div>${items}${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}`}
+ function checkout(){
+  const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(MENU[i].n)} × ${q}</span><span>${fmt(MENU[i].p*q)}</span></div>`).join('');
+  const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
+  return `<div class="card"><b>طلبك</b>${l}<div class="row"><span class="ln">التوصيل</span><span class="ln">مجاني</span></div><div class="row"><b>المجموع</b><b>${fmt(tot())}</b></div></div>
+  <div class="card"><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
+  <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}
+  <label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}
+  <p class="ln">الدفع كاش عند الاستلام.</p>${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
+  <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
+ function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
+ function render(){$.innerHTML=head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track())}
+ async function order(){
+  S.err={};S.fail='';const f=S.f;
+  if(!f.name.trim())S.err.name='اكتب اسمك.';
+  if(!/^[0-9٠-٩+ ]{8,}$/.test(f.phone.trim()))S.err.phone='اكتب رقم هاتف صحيح.';
+  if(!f.addr.trim())S.err.addr='اكتب عنوان التوصيل.';
+  if(Object.keys(S.err).length)return render();
+  S.busy=true;render();
+  try{
+   const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:f.addr.trim(),
+    items:Object.entries(S.cart).map(([i,q])=>({n:MENU[i].n,q,p:MENU[i].p})),total:tot(),status:0,createdAt:serverTimestamp()});
+   S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}
+   S.cart={};S.busy=false;S.scr='track';watch();render();
+  }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
+ }
+ $.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
+  if(a=='cat')S.cat=v;
+  else if(a=='inc')S.cart[v]=(S.cart[v]||0)+1;
+  else if(a=='dec'){S.cart[v]--;if(S.cart[v]<=0)delete S.cart[v]}
+  else if(a=='go'){S.scr=v;S.err={};S.fail=''}
+  else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
+  else if(a=='order')return order();
+  render();window.scrollTo(0,0)});
+ $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
+ if(S.oid){watch()}
+ render();
+}
+
+// ───────── المطعم ─────────
+function restaurant(){
+ let orders=[],err='',unsub=null;
+ const login=()=>{$.innerHTML=`<header><h1>دخول المطعم</h1></header><div class="card"><label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="username"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password">${err?`<p class="err">${err}</p>`:''}<button class="btn" id="go">دخول</button></div>`;
+  document.getElementById('go').onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(e){err='البريد أو كلمة المرور غير صحيحة.';login()}}};
+ const list=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
+  $.innerHTML=`<header><h1>طلبات المطعم</h1><p class="sub">${n} طلب قيد التنفيذ</p></header>`+(orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${ST[o.status]||''}</span></div>
+  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><div class="ln">${esc(o.address)}</div>
+  <div style="margin:8px 0">${(o.items||[]).map(i=>`<div>${esc(i.n)} × ${esc(i.q)}</div>`).join('')}</div>
+  <div class="row"><b>المجموع</b><b>${fmt(o.total||0)}</b></div>
+  ${o.status<4?`<button class="btn" data-id="${esc(o.id)}" data-s="${o.status}">${NEXT[o.status]}</button>`:''}</div>`).join(''):'<div class="empty">ما وصل أي طلب بعد.</div>')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
+ $.addEventListener('click',async e=>{const b=e.target.closest('[data-id]');
+  if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:+b.dataset.s+1})}catch(x){b.disabled=false}}
+  if(e.target.id=='out')signOut(auth)});
+ onAuthStateChanged(auth,u=>{unsub&&unsub();
+  if(!u){login();return}
+  unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(50)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));list()},()=>{$.innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>'});
+ });
+}
+</script>
+</body>
+</html>
