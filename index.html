@@ -79,7 +79,7 @@ if(location.hash==='#restaurant'){restaurant()}else{customer()}
 
 // ───────── الزبون ─────────
 function customer(){
- const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:''},err:{},busy:false,oid:null,st:0,fail:''};
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+MENU[i].p*q,0);
@@ -96,10 +96,17 @@ function customer(){
   <div class="card"><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
   <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}
   <label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}
+  <button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}
   <p class="ln">الدفع كاش عند الاستلام.</p>${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
  function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
  function render(){$.innerHTML=head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track())}
+ function getLoc(){
+  if(!navigator.geolocation){S.locBad=true;S.locMsg='جهازك لا يدعم تحديد الموقع.';return render()}
+  S.locBad=false;S.locMsg='جاري تحديد موقعك...';render();
+  navigator.geolocation.getCurrentPosition(p=>{S.loc={lat:p.coords.latitude,lng:p.coords.longitude,acc:Math.round(p.coords.accuracy)};S.locBad=false;S.locMsg='تم حفظ موقعك، الدقة تقريباً '+S.loc.acc+' متر.';render()},
+  ()=>{S.loc=null;S.locBad=true;S.locMsg='ما قدرنا نحدد موقعك. اسمح للموقع بالوصول لموقعك من إعدادات Safari، أو اكتب عنوانك بالتفصيل.';render()},{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+ }
  async function order(){
   S.err={};S.fail='';const f=S.f;
   if(!f.name.trim())S.err.name='اكتب اسمك.';
@@ -109,7 +116,7 @@ function customer(){
   S.busy=true;render();
   try{
    const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:f.addr.trim(),
-    items:Object.entries(S.cart).map(([i,q])=>({n:MENU[i].n,q,p:MENU[i].p})),total:tot(),status:0,createdAt:serverTimestamp()});
+    items:Object.entries(S.cart).map(([i,q])=>({n:MENU[i].n,q,p:MENU[i].p})),total:tot(),loc:S.loc,status:0,createdAt:serverTimestamp()});
    S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}
    S.cart={};S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
@@ -120,6 +127,7 @@ function customer(){
   else if(a=='dec'){S.cart[v]--;if(S.cart[v]<=0)delete S.cart[v]}
   else if(a=='go'){S.scr=v;S.err={};S.fail=''}
   else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
+  else if(a=='loc')return getLoc();
   else if(a=='order')return order();
   render();window.scrollTo(0,0)});
  $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
@@ -134,7 +142,7 @@ function restaurant(){
   document.getElementById('go').onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(e){err='البريد أو كلمة المرور غير صحيحة.';login()}}};
  const list=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
   $.innerHTML=`<header><h1>طلبات المطعم</h1><p class="sub">${n} طلب قيد التنفيذ</p></header>`+(orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${ST[o.status]||''}</span></div>
-  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><div class="ln">${esc(o.address)}</div>
+  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><div class="ln">${esc(o.address)}</div>${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
   <div style="margin:8px 0">${(o.items||[]).map(i=>`<div>${esc(i.n)} × ${esc(i.q)}</div>`).join('')}</div>
   <div class="row"><b>المجموع</b><b>${fmt(o.total||0)}</b></div>
   ${o.status<4?`<button class="btn" data-id="${esc(o.id)}" data-s="${o.status}">${NEXT[o.status]}</button>`:''}</div>`).join(''):'<div class="empty">ما وصل أي طلب بعد.</div>')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
