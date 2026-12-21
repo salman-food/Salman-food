@@ -6,14 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلمان فود">
 <title>سلمان فود</title>
-<meta name="theme-color" content="#c8202a">
+<meta name="theme-color" content="#0f0d0a">
 <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADsUlEQVR4nO3dPW4TYRSGUfPT0VFRpkSsgJIalC0gUSLRsQxEh0SJxBYQPSUrQJSUqdhBJAoaK/BC4vHc737jc0oUaTyXx9eOY83c+nr2aAd/c3v0A6AvcRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiI7o5+AMM8fPft+j/8/dUpXq311ulcpPZGNfzbibSy8TiOGESy4VC2GUdBE3/aXiVbi2NIFvu2lMh24hiexb5tJLKFOFplsW/2ROaOo20W++ZNZNY4pshi34yJTPkJ6XRl7OZ8zJNtjhlHfMVEK2SmzbGBMnZTncU0cUw00/+a5VwmeFmZZZQHaP4S031zbLiMXfuzax1H89kdRedz7BtH56kdV9szbRpH23mtpOf5doyj56TW1vCs28XRcEZlup17uzjoo1cc3Z469VpNoFEcreYyUJ85dImjz0Q6aDKNLnHQUIs4mjxRWukwk/FxdJhCT8MnMz4O2hocx/AnR3Nj52NzEI2Mw9q4joFTsjmIhsVhbVzfqFnZHERj4rA2bmrIxGwOogFxWBuHqZ+bzUEkDqLqOLymLFE8PZuDSBxE4iAqjcMbjuUqZ2hzEImDSBxE4iCqi8O70WMpm6TNQSQOInEQiYNIHETiIBIHUd19Zd/ce1p2rM073/0oOErR5vj04azmQCeiZp4VcShjDQVTXT0OZaxn7dl6Q0okDiJxEImDaPU4zl/8WPsQJ2vt2VZsDn2soWCqdTcA/PP3ri/Pv9YcenZPPj6+8i81z7cxd4d8fXlRf9DZvb3zoPiIA96QKuMw9XOrjkMZSxRPrzQOZSxXOUOfcxDVxWFtHEvZJG0OInEQiYNIHETiIBIHkTiIxEFUF0f9HxW3qmySNgdRaRyWx3KVM6zeHPpYonh6A15W9HGY+rmN+Zrgb68vLz6//znq6LN49vL+qKfTsDhcefJGvr8a8N80IA5ZHKw4EXdqmok7NdGF+61Mxv1WaMGF8efjwviMJw4icRCJg6gujiEfAG9S2SRtDqLSOCyP5SpnaHMQVcdheSxRPD3f55jDqXyfY59E/mvgrh0cB515Q0okDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA6iX8OW0bknFvPnAAAAAElFTkSuQmCC">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
-:root{--bg:#f6f4f1;--card:#fff;--ink:#241a19;--mute:#6f6361;--line:#e3dcd8;--pri:#c8202a;--onpri:#fff;--acc:#f0b400;--onacc:#2a2000;--err:#b3261e}
-@media (prefers-color-scheme:dark){:root{--bg:#161111;--card:#211a1a;--ink:#f4ecea;--mute:#a69895;--line:#3a2f2e;--pri:#ff6b6b;--onpri:#2a0a0a;--err:#ff8a80}}
+:root{--bg:#0f0d0a;--card:#1a1612;--ink:#f6efe3;--mute:#a69b8a;--line:#2e271f;--pri:#f0b400;--onpri:#1a1300;--acc:#f0b400;--onacc:#1a1300;--err:#ff8a80;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6;padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:radial-gradient(120% 55% at 100% 0%,#3a1810 0%,transparent 60%),var(--bg);color:var(--ink);font-family:Cairo,Tahoma,sans-serif;line-height:1.6;padding-top:env(safe-area-inset-top,0px)}
 #app{max-width:480px;margin:0 auto;padding:0 16px 120px}
 header{padding:20px 0 8px}
 h1{font-size:28px;font-weight:800;margin:0;color:var(--pri)}
@@ -47,6 +46,21 @@ input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;bord
 .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}
 #rcpt{display:none}
 @media print{body>*:not(#rcpt){display:none!important}#rcpt{display:block;font-family:Cairo,Tahoma,sans-serif;direction:rtl;width:72mm;color:#000}#rcpt hr{border:0;border-top:1px dashed #000}}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;cursor:pointer}
+.gi{position:relative;aspect-ratio:1;border-radius:14px;background:var(--bg);display:grid;place-items:center;font-size:56px;overflow:hidden;margin-bottom:8px}
+.gi img{width:100%;height:100%;object-fit:cover}
+.bd{position:absolute;top:6px;left:6px;background:var(--acc);color:var(--onacc);font-style:normal;font-weight:800;font-size:12px;border-radius:99px;min-width:22px;text-align:center;padding:0 6px}
+.gc b{display:block;font-size:14px;line-height:1.3;min-height:36px}
+.gp{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.gp span{color:var(--acc);font-weight:800;font-size:14px}
+.gp .add{height:32px;min-width:32px;border-radius:50%}
+.hero{padding:6px 0 4px}.hero small{color:var(--mute)}.hero h2{margin:0;font-size:24px;font-weight:800}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.65);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sh{background:var(--card);width:100%;max-width:480px;border-radius:24px 24px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));position:relative;text-align:center;border-top:1px solid var(--line)}
+.sh .x{position:absolute;top:12px;left:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:36px;height:36px;border-radius:50%;font:inherit;cursor:pointer}
+.si{height:210px;display:grid;place-items:center;font-size:100px}.si img{max-width:100%;max-height:100%;object-fit:contain;border-radius:16px}
+.sh h3{margin:6px 0 0;font-size:22px}.sh .pr{color:var(--acc);font-weight:800;font-size:20px}
 </style>
 </head>
 <body>
@@ -89,16 +103,22 @@ if(location.hash==='#restaurant'){restaurant()}else{customer()}
 
 // ───────── الزبون ─────────
 function customer(){
- const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false};
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false,sel:null};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
  let unsub=null;
  function watch(){unsub&&unsub();unsub=onSnapshot(doc(db,'orders',S.oid),s=>{if(!s.exists()){S.oid=null;S.scr='menu'}else{S.st=s.data().status||0;S.scr='track'}render()},()=>{S.oid=null;S.scr='menu';render()})}
+ const EM={'الريزو':'🍛','صاح':'🌯','جكن فرايز':'🍗','فنكر':'🍟','كرسبي مسحب':'🍗','البركر':'🍔','الصلصات':'🥫','مشروبات':'🥤'};
+ const pic=m=>m.img?`<img src="${esc(m.img)}" alt="">`:`<span>${EM[m.c]||'🍽'}</span>`;
+ function sheet(){const m=M(S.sel),q=S.cart[m.id]||0;
+  return `<div class="ov" data-a="close"><div class="sh" data-a="keep"><button class="x" data-a="close" aria-label="إغلاق">✕</button><div class="si">${pic(m)}</div><h3>${esc(m.n)}</h3><div class="ln">${esc(m.c||'')}</div><div class="pr">${fmt(m.p)}</div>
+  <div class="qty" style="justify-content:center;margin:14px 0"><button class="m" data-a="dec" data-v="${m.id}" ${q?'':'disabled'} aria-label="إنقاص">−</button><b style="font-size:20px">${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>
+  <button class="btn" data-a="addclose" data-v="${m.id}">${q?'تم • '+fmt(m.p*q):'أضف للسلة'}</button></div></div>`}
  function menu(){
   const items=MENU.filter(m=>m.c==S.cat&&m.on!==false).map(m=>{const q=S.cart[m.id]||0;
-  return `<div class="item"><div style="display:flex;gap:10px;align-items:center">${m.img?`<img class="ph" src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)}</span></div></div>${q?`<div class="qty"><button class="m" data-a="dec" data-v="${m.id}" aria-label="إنقاص">−</button><b>${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>`:`<button class="add" data-a="inc" data-v="${m.id}">أضف</button>`}</div>`}).join('');
-  return `<div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${esc(c)}</button>`).join('')}</div>${items}${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}`}
+  return `<div class="gc" data-a="open" data-v="${m.id}"><div class="gi">${pic(m)}${q?`<i class="bd">${q}</i>`:''}</div><b>${esc(m.n)}</b><div class="gp"><span>${fmt(m.p)}</span><button class="add" data-a="inc" data-v="${m.id}" aria-label="أضف">+</button></div></div>`}).join('');
+  return `<div class="hero"><small>أهلاً بك</small><h2>اطلب أكلك المفضل</h2></div><div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${EM[c]||''} ${esc(c)}</button>`).join('')}</div><div class="grid">${items}</div>${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}${S.sel!=null?sheet():''}`}
  function checkout(){
   const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
@@ -141,10 +161,14 @@ function customer(){
   else if(a=='dec'){S.cart[v]--;if(S.cart[v]<=0)delete S.cart[v]}
   else if(a=='go'){S.scr=v;S.err={};S.fail=''}
   else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
+  else if(a=='open'){S.sel=v}
+  else if(a=='close'){S.sel=null}
+  else if(a=='keep'){}
+  else if(a=='addclose'){if(!S.cart[v])S.cart[v]=1;S.sel=null}
   else if(a=='mode'){S.pickup=v=='1'}
   else if(a=='loc')return getLoc();
   else if(a=='order')return order();
-  render();window.scrollTo(0,0)});
+  render();if(['go','new','mode'].includes(a))window.scrollTo(0,0)});
  $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
  onSnapshot(collection(db,'menu'),s=>{setMenu(s.docs.length?s.docs.map(d=>d.data()):DEF);if(!CATS.includes(S.cat))S.cat=CATS[0];render()},()=>{});
  if(S.oid){watch()}
