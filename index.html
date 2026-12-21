@@ -6,6 +6,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سلمان فود">
 <title>سلمان فود</title>
+<meta name="theme-color" content="#c8202a">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAADsUlEQVR4nO3dPW4TYRSGUfPT0VFRpkSsgJIalC0gUSLRsQxEh0SJxBYQPSUrQJSUqdhBJAoaK/BC4vHc737jc0oUaTyXx9eOY83c+nr2aAd/c3v0A6AvcRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiI7o5+AMM8fPft+j/8/dUpXq311ulcpPZGNfzbibSy8TiOGESy4VC2GUdBE3/aXiVbi2NIFvu2lMh24hiexb5tJLKFOFplsW/2ROaOo20W++ZNZNY4pshi34yJTPkJ6XRl7OZ8zJNtjhlHfMVEK2SmzbGBMnZTncU0cUw00/+a5VwmeFmZZZQHaP4S031zbLiMXfuzax1H89kdRedz7BtH56kdV9szbRpH23mtpOf5doyj56TW1vCs28XRcEZlup17uzjoo1cc3Z469VpNoFEcreYyUJ85dImjz0Q6aDKNLnHQUIs4mjxRWukwk/FxdJhCT8MnMz4O2hocx/AnR3Nj52NzEI2Mw9q4joFTsjmIhsVhbVzfqFnZHERj4rA2bmrIxGwOogFxWBuHqZ+bzUEkDqLqOLymLFE8PZuDSBxE4iAqjcMbjuUqZ2hzEImDSBxE4iCqi8O70WMpm6TNQSQOInEQiYNIHETiIBIHUd19Zd/ce1p2rM073/0oOErR5vj04azmQCeiZp4VcShjDQVTXT0OZaxn7dl6Q0okDiJxEImDaPU4zl/8WPsQJ2vt2VZsDn2soWCqdTcA/PP3ri/Pv9YcenZPPj6+8i81z7cxd4d8fXlRf9DZvb3zoPiIA96QKuMw9XOrjkMZSxRPrzQOZSxXOUOfcxDVxWFtHEvZJG0OInEQiYNIHETiIBIHkTiIxEFUF0f9HxW3qmySNgdRaRyWx3KVM6zeHPpYonh6A15W9HGY+rmN+Zrgb68vLz6//znq6LN49vL+qKfTsDhcefJGvr8a8N80IA5ZHKw4EXdqmok7NdGF+61Mxv1WaMGF8efjwviMJw4icRCJg6gujiEfAG9S2SRtDqLSOCyP5SpnaHMQVcdheSxRPD3f55jDqXyfY59E/mvgrh0cB515Q0okDiJxEImDSBxE4iASB5E4iMRBJA4icRCJg0gcROIgEgeROIjEQSQOInEQiYNIHETiIBIHkTiIxEEkDiJxEImDSBxE4iASB5E4iMRBJA6iX8OW0bknFvPnAAAAAElFTkSuQmCC">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap">
 <style>
 :root{--bg:#f6f4f1;--card:#fff;--ink:#241a19;--mute:#6f6361;--line:#e3dcd8;--pri:#c8202a;--onpri:#fff;--acc:#f0b400;--onacc:#2a2000;--err:#b3261e}
@@ -43,10 +45,13 @@ input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;bord
 .tag{font-size:12px;font-weight:800;background:var(--acc);color:var(--onacc);border-radius:99px;padding:2px 10px}
 .ln{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:40px 12px}
 .ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}
+#rcpt{display:none}
+@media print{body>*:not(#rcpt){display:none!important}#rcpt{display:block;font-family:Cairo,Tahoma,sans-serif;direction:rtl;width:72mm;color:#000}#rcpt hr{border:0;border-top:1px dashed #000}}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="rcpt"></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import{getFirestore,collection,addDoc,doc,onSnapshot,updateDoc,query,orderBy,limit,serverTimestamp,setDoc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
@@ -82,7 +87,7 @@ if(location.hash==='#restaurant'){restaurant()}else{customer()}
 
 // ───────── الزبون ─────────
 function customer(){
- const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false};
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
@@ -96,11 +101,11 @@ function customer(){
   const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
   return `<div class="card"><b>طلبك</b>${l}<div class="row"><span class="ln">التوصيل</span><span class="ln">مجاني</span></div><div class="row"><b>المجموع</b><b>${fmt(tot())}</b></div></div>
-  <div class="card"><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
+  <div class="card"><div class="chips"><button data-a="mode" data-v="0" class="${S.pickup?'':'on'}">توصيل</button><button data-a="mode" data-v="1" class="${S.pickup?'on':''}">استلام من المطعم</button></div><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
   <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}
-  <label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}
-  <button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}
-  <p class="ln">الدفع كاش عند الاستلام.</p>${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
+  ${S.pickup?'':`<label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}`}
+  ${S.pickup?'':`<button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}`}
+  <label for="nt">ملاحظات على الطلب (اختياري)</label><textarea id="nt" data-f="note" rows="2">${esc(S.f.note)}</textarea><p class="ln">الدفع كاش عند الاستلام.</p>${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
  function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
  function render(){$.innerHTML=head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track())}
@@ -114,12 +119,12 @@ function customer(){
   S.err={};S.fail='';const f=S.f;
   if(!f.name.trim())S.err.name='اكتب اسمك.';
   if(!/^[0-9٠-٩+ ]{8,}$/.test(f.phone.trim()))S.err.phone='اكتب رقم هاتف صحيح.';
-  if(!f.addr.trim())S.err.addr='اكتب عنوان التوصيل.';
+  if(!S.pickup&&!f.addr.trim())S.err.addr='اكتب عنوان التوصيل.';
   if(Object.keys(S.err).length)return render();
   S.busy=true;render();
   try{
-   const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:f.addr.trim(),
-    items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.loc,status:0,createdAt:serverTimestamp()});
+   const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:S.pickup?'':f.addr.trim(),type:S.pickup?'pickup':'delivery',note:f.note.trim(),
+    items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.pickup?null:S.loc,status:0,createdAt:serverTimestamp()});
    S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}
    S.cart={};S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
@@ -130,6 +135,7 @@ function customer(){
   else if(a=='dec'){S.cart[v]--;if(S.cart[v]<=0)delete S.cart[v]}
   else if(a=='go'){S.scr=v;S.err={};S.fail=''}
   else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
+  else if(a=='mode'){S.pickup=v=='1'}
   else if(a=='loc')return getLoc();
   else if(a=='order')return order();
   render();window.scrollTo(0,0)});
@@ -146,16 +152,16 @@ function restaurant(){
   document.getElementById('go').onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(e){err='البريد أو كلمة المرور غير صحيحة.';login()}}};
  const list0=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
   $.innerHTML=`<header><h1>طلبات المطعم</h1><p class="sub">${n} طلب قيد التنفيذ</p></header>`+(orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${ST[o.status]||''}</span></div>
-  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><div class="ln">${esc(o.address)}</div>${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
+  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> • <a href="${wa(o.phone)}" target="_blank" rel="noopener">واتساب</a></div>${o.type=='pickup'?'<div><span class="tag">استلام من المطعم</span></div>':''}${o.note?`<div class="ln">📝 ${esc(o.note)}</div>`:''}<div class="ln">${esc(o.address)}</div>${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
   <div style="margin:8px 0">${(o.items||[]).map(i=>`<div>${esc(i.n)} × ${esc(i.q)}</div>`).join('')}</div>
-  <div class="row"><b>المجموع</b><b>${fmt(o.total||0)}</b></div>
-  ${o.status<4?`<button class="btn" data-id="${esc(o.id)}" data-s="${o.status}">${NEXT[o.status]}</button>`:''}</div>`).join(''):'<div class="empty">ما وصل أي طلب بعد.</div>')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
+  <div class="row"><b>المجموع</b><b>${fmt(o.total||0)}</b></div><button class="btn sec" style="margin-top:8px" data-pr="${esc(o.id)}">🖨 طباعة الوصل</button>
+  ${o.status<4?`<button class="btn" data-id="${esc(o.id)}" data-s="${o.status}" data-p="${o.type=='pickup'?1:0}">${o.type=='pickup'&&o.status==2?'تم الاستلام':NEXT[o.status]}</button>`:''}</div>`).join(''):'<div class="empty">ما وصل أي طلب بعد.</div>')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-id]');
-  if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:+b.dataset.s+1})}catch(x){b.disabled=false}}
+  if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:(b.dataset.p=='1'&&+b.dataset.s==2)?4:+b.dataset.s+1})}catch(x){b.disabled=false}}
   if(e.target.id=='out')signOut(auth)});
  let authed=false,tab='o',mitems=[],editing=null,msg='',delAsk=false;
  onSnapshot(collection(db,'menu'),s=>{mitems=s.docs.map(d=>d.data()).sort((a,b)=>(a.ord??0)-(b.ord??0));if(authed)list()},()=>{});
- const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button></div>`;
+ const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button><button data-m="tab" data-k="s" class="${tab=='s'?'on':''}">إحصائيات</button></div>`;
  const admin=()=>{
   if(editing){const m=editing;return $.innerHTML=`<header><h1>${m.isNew?'صنف جديد':'تعديل صنف'}</h1></header><div class="card">
   <label for="mn">الاسم</label><input id="mn" value="${esc(m.n)}">
@@ -166,7 +172,15 @@ function restaurant(){
   <button class="btn" data-m="save">حفظ</button><button class="btn sec" data-m="cancel">إلغاء</button>
   ${m.isNew?'':`<button class="btn sec" data-m="del">${delAsk?'تأكيد الحذف النهائي':'حذف الصنف'}</button>`}</div>`}
   $.innerHTML=`<header><h1>المنيو</h1><p class="sub">${mitems.length} صنف</p></header>`+(mitems.length?'':`<div class="card">المنيو فاضي. حمّل المنيو الحالي حتى تقدر تعدله.<button class="btn" data-m="seed">تحميل المنيو الحالي</button></div>`)+`<button class="btn" data-m="new">+ إضافة صنف</button>`+mitems.map(m=>`<div class="item" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:center">${m.img?`<img class="ph" src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)} • ${esc(m.c)}${m.on===false?' • مخفي':''}</span></div></div><div class="qty"><button class="m" data-m="tog" data-k="${esc(m.id)}">${m.on===false?'إظهار':'إخفاء'}</button><button data-m="edit" data-k="${esc(m.id)}">تعديل</button></div></div>`).join('')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
- const list=()=>{tab=='o'?list0():admin();$.insertAdjacentHTML('afterbegin',tabs())};
+ let ac=null,seen=false;
+ addEventListener('click',()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}});
+ const beep=()=>{if(!ac)return;[0,.35,.7].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.3;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.2)})};
+ const wa=p=>{p=String(p).replace(/\D/g,'');if(p.startsWith('0'))p='964'+p.slice(1);return 'https://wa.me/'+p};
+ const printRcpt=o=>{const t=o.createdAt?.toDate?.().toLocaleString('ar-IQ')||'';document.getElementById('rcpt').innerHTML=`<h2 style="text-align:center;margin:0">سلمان فود</h2><div style="text-align:center">${esc(t)}</div><hr>${(o.items||[]).map(i=>`<div style="display:flex;justify-content:space-between"><span>${esc(i.n)} × ${esc(i.q)}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}<hr><div style="display:flex;justify-content:space-between"><b>المجموع</b><b>${fmt(o.total||0)}</b></div><hr><div>${esc(o.name)} - ${esc(o.phone)}</div><div>${o.type=='pickup'?'استلام من المطعم':esc(o.address)}</div>${o.note?`<div>ملاحظة: ${esc(o.note)}</div>`:''}`;window.print()};
+ $.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;const o=orders.find(x=>x.id==b.dataset.pr);if(o)printRcpt(o)});
+ const stats=()=>{const d0=new Date();d0.setHours(0,0,0,0);const td=orders.filter(o=>(o.createdAt?.toDate?.()||new Date())>=d0);const sum=td.reduce((a,o)=>a+(o.total||0),0),c={};td.forEach(o=>(o.items||[]).forEach(i=>c[i.n]=(c[i.n]||0)+i.q));const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  $.innerHTML=`<header><h1>إحصائيات اليوم</h1></header><div class="card"><div class="row"><span>عدد الطلبات</span><b>${td.length}</b></div><div class="row"><span>المبيعات</span><b>${fmt(sum)}</b></div></div><div class="card"><b>الأكثر طلباً</b>${top.length?top.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><b>${q}</b></div>`).join(''):'<p class="ln">لا توجد طلبات اليوم.</p>'}</div><button class="btn sec" id="out">تسجيل خروج</button>`};
+ const list=()=>{tab=='o'?list0():tab=='m'?admin():stats();$.insertAdjacentHTML('afterbegin',tabs())};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m,k=b.dataset.k;const it=mitems.find(x=>String(x.id)==k);
   try{
    if(a=='tab'){tab=k;editing=null;delAsk=false}
@@ -187,7 +201,7 @@ function restaurant(){
   r.readAsDataURL(e.target.files[0])});
  onAuthStateChanged(auth,u=>{authed=!!u;unsub&&unsub();
   if(!u){login();return}
-  unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(50)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));list()},()=>{$.innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>'});
+  unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(200)),s=>{const ids=new Set(orders.map(o=>o.id)),first=!seen;seen=true;const fresh=s.docs.some(d=>!ids.has(d.id));orders=s.docs.map(d=>({id:d.id,...d.data()}));if(!first&&fresh)beep();list()},()=>{$.innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>'});
  });
 }
 </script>
