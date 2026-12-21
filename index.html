@@ -60,6 +60,8 @@ import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https:
 // ألصق هنا إعدادات مشروعك من Firebase Console
 const firebaseConfig={apiKey:"AIzaSyDzZ2x_Q9CzURdCHoWMrXvTbLH7gKxAwyQ",authDomain:"salman-food.firebaseapp.com",projectId:"salman-food",appId:"1:757391993536:web:a1012a95f1f9d723349b25"};
 
+const TG={t:'9010516435:AAGujDvUYGcfRz6_h25U1d0drIAW9mPMN6s',c:'196635861'};
+const tgSend=t=>{if(TG.t.startsWith('PASTE'))return false;try{fetch('https://api.telegram.org/bot'+TG.t+'/sendMessage',{method:'POST',mode:'no-cors',body:new URLSearchParams({chat_id:TG.c,text:t,disable_web_page_preview:'true'})}).catch(()=>{})}catch(e){}return true};
 const RAW=[
 ['الريزو','ريزو ','سلمان:4500|مدخن:4500|ماغنيت:4500|فلامينكو:4500|هلبينو:4500|سبايسي:4500|مونستر:4500|بالجبن:4500|كوكتيل:4500|تكساس:4000|باربكيو:4500|كلاسك:3500|بدون صوص:3500'],
 ['صاح','صاح ','كرسبي:2500|كرسبي سلمان:3000|كرسبي سبايسي:3000|لحم:3000'],
@@ -109,6 +111,10 @@ function customer(){
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
  function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
  function render(){$.innerHTML=head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track())}
+ function tg(){
+  const f=S.f,L=Object.entries(S.cart).map(([i,q])=>'• '+M(i).n+' × '+q).join('\n');
+  tgSend('🔔 طلب جديد\n\n'+f.name.trim()+' - '+f.phone.trim()+'\n'+(S.pickup?'استلام من المطعم':'العنوان: '+f.addr.trim())+'\n\n'+L+'\n\nالمجموع: '+fmt(tot())+(f.note.trim()?'\nملاحظة: '+f.note.trim():'')+(!S.pickup&&S.loc?'\nالموقع: https://www.google.com/maps?q='+S.loc.lat+','+S.loc.lng:'')+'\n\nلوحة المطعم: '+location.href.split('#')[0]+'#restaurant');
+ }
  function getLoc(){
   if(!navigator.geolocation){S.locBad=true;S.locMsg='جهازك لا يدعم تحديد الموقع.';return render()}
   S.locBad=false;S.locMsg='جاري تحديد موقعك...';render();
@@ -125,7 +131,7 @@ function customer(){
   try{
    const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:S.pickup?'':f.addr.trim(),type:S.pickup?'pickup':'delivery',note:f.note.trim(),
     items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.pickup?null:S.loc,status:0,createdAt:serverTimestamp()});
-   S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}
+   S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}tg();
    S.cart={};S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
  }
@@ -179,7 +185,7 @@ function restaurant(){
  const printRcpt=o=>{const t=o.createdAt?.toDate?.().toLocaleString('ar-IQ')||'';document.getElementById('rcpt').innerHTML=`<h2 style="text-align:center;margin:0">سلمان فود</h2><div style="text-align:center">${esc(t)}</div><hr>${(o.items||[]).map(i=>`<div style="display:flex;justify-content:space-between"><span>${esc(i.n)} × ${esc(i.q)}</span><span>${fmt(i.p*i.q)}</span></div>`).join('')}<hr><div style="display:flex;justify-content:space-between"><b>المجموع</b><b>${fmt(o.total||0)}</b></div><hr><div>${esc(o.name)} - ${esc(o.phone)}</div><div>${o.type=='pickup'?'استلام من المطعم':esc(o.address)}</div>${o.note?`<div>ملاحظة: ${esc(o.note)}</div>`:''}`;window.print()};
  $.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;const o=orders.find(x=>x.id==b.dataset.pr);if(o)printRcpt(o)});
  const stats=()=>{const d0=new Date();d0.setHours(0,0,0,0);const td=orders.filter(o=>(o.createdAt?.toDate?.()||new Date())>=d0);const sum=td.reduce((a,o)=>a+(o.total||0),0),c={};td.forEach(o=>(o.items||[]).forEach(i=>c[i.n]=(c[i.n]||0)+i.q));const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
-  $.innerHTML=`<header><h1>إحصائيات اليوم</h1></header><div class="card"><div class="row"><span>عدد الطلبات</span><b>${td.length}</b></div><div class="row"><span>المبيعات</span><b>${fmt(sum)}</b></div></div><div class="card"><b>الأكثر طلباً</b>${top.length?top.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><b>${q}</b></div>`).join(''):'<p class="ln">لا توجد طلبات اليوم.</p>'}</div><button class="btn sec" id="out">تسجيل خروج</button>`};
+  $.innerHTML=`<header><h1>إحصائيات اليوم</h1></header><div class="card"><div class="row"><span>عدد الطلبات</span><b>${td.length}</b></div><div class="row"><span>المبيعات</span><b>${fmt(sum)}</b></div></div><div class="card"><b>الأكثر طلباً</b>${top.length?top.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><b>${q}</b></div>`).join(''):'<p class="ln">لا توجد طلبات اليوم.</p>'}</div><button class="btn sec" data-m="tgtest">إرسال تنبيه تجريبي لتلگرام</button><button class="btn sec" id="out">تسجيل خروج</button>`};
  const list=()=>{tab=='o'?list0():tab=='m'?admin():stats();$.insertAdjacentHTML('afterbegin',tabs())};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m,k=b.dataset.k;const it=mitems.find(x=>String(x.id)==k);
   try{
@@ -188,6 +194,7 @@ function restaurant(){
    else if(a=='edit'&&it){editing={...it};msg='';delAsk=false}
    else if(a=='cancel'){editing=null;delAsk=false;msg=''}
    else if(a=='tog'&&it){await setDoc(doc(db,'menu',String(it.id)),{...it,on:it.on===false})}
+   else if(a=='tgtest'){tgSend('✅ تنبيه تجريبي من سلمان فود')}
    else if(a=='seed'){for(const m of DEF)await setDoc(doc(db,'menu',String(m.id)),m)}
    else if(a=='save'){const m=editing,n=(m.n||'').trim(),c=(m.c||'').trim(),pr=Number(m.p);
     if(!n||!c||m.p===''||!(pr>=0)){msg='اكتب الاسم والقسم والسعر.'}
