@@ -42,13 +42,14 @@ input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;bord
 .steps li.now{color:var(--ink);font-weight:800}.steps li.now i{background:var(--acc);border-color:var(--acc)}
 .tag{font-size:12px;font-weight:800;background:var(--acc);color:var(--onacc);border-radius:99px;padding:2px 10px}
 .ln{font-size:14px;color:var(--mute)}.empty{text-align:center;color:var(--mute);padding:40px 12px}
+.ph{width:64px;height:64px;border-radius:10px;object-fit:cover;flex:none}
 </style>
 </head>
 <body>
 <div id="app"></div>
 <script type="module">
 import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import{getFirestore,collection,addDoc,doc,onSnapshot,updateDoc,query,orderBy,limit,serverTimestamp}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import{getFirestore,collection,addDoc,doc,onSnapshot,updateDoc,query,orderBy,limit,serverTimestamp,setDoc,deleteDoc}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 // ألصق هنا إعدادات مشروعك من Firebase Console
@@ -63,8 +64,10 @@ const RAW=[
 ['البركر','','بركر سلمان:4000|بركر سموكد:4000|بركر مشروم:4000|بركر هلبينو:4000|بركر بالجبن:4000|بركر بلو:4000|بركر كينك:6500|بركر ميني وجبه:5500|زنجر:4000|زنجر سبايسي:4000'],
 ['الصلصات','','صوص سلمان:500|صوص مدخن:500|صوص جبن:500|باربيكيو:500|صوص تكساس:500|ثومية:500|حمص:1000'],
 ['مشروبات','','ببسي:500|بيبسي دايت:500|ميراندا:500|سفن:500|ديو:500|لبن:500']];
-const MENU=RAW.flatMap(([c,p,r])=>r.split('|').map(s=>{const[n,x]=s.split(':');return{c,n:p+n,p:+x}})).map((m,i)=>({...m,id:i}));
-const CATS=[...new Set(MENU.map(m=>m.c))];
+const DEF=RAW.flatMap(([c,p,r])=>r.split('|').map(s=>{const[n,x]=s.split(':');return{c,n:p+n,p:+x}})).map((m,i)=>({...m,id:i,on:true,ord:i,img:''}));
+let MENU=DEF,CATS=[...new Set(MENU.map(m=>m.c))];
+const M=i=>MENU.find(m=>m.id==i)||{n:'صنف محذوف',p:0};
+const setMenu=a=>{MENU=a.slice().sort((x,y)=>(x.ord??0)-(y.ord??0));CATS=[...new Set(MENU.filter(m=>m.on!==false).map(m=>m.c))]};
 const ST=['جديد','قيد التحضير','جاهز','بالطريق','تم التسليم'];
 const NEXT=['ابدأ التحضير','الطلب جاهز','أرسل مع السائق','تم التسليم'];
 const $=document.getElementById('app');
@@ -82,15 +85,15 @@ function customer(){
  const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
- const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+MENU[i].p*q,0);
+ const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
  let unsub=null;
  function watch(){unsub&&unsub();unsub=onSnapshot(doc(db,'orders',S.oid),s=>{if(!s.exists()){S.oid=null;S.scr='menu'}else{S.st=s.data().status||0;S.scr='track'}render()},()=>{S.oid=null;S.scr='menu';render()})}
  function menu(){
-  const items=MENU.filter(m=>m.c==S.cat).map(m=>{const q=S.cart[m.id]||0;
-  return `<div class="item"><div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)}</span></div>${q?`<div class="qty"><button class="m" data-a="dec" data-v="${m.id}" aria-label="إنقاص">−</button><b>${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>`:`<button class="add" data-a="inc" data-v="${m.id}">أضف</button>`}</div>`}).join('');
+  const items=MENU.filter(m=>m.c==S.cat&&m.on!==false).map(m=>{const q=S.cart[m.id]||0;
+  return `<div class="item"><div style="display:flex;gap:10px;align-items:center">${m.img?`<img class="ph" src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)}</span></div></div>${q?`<div class="qty"><button class="m" data-a="dec" data-v="${m.id}" aria-label="إنقاص">−</button><b>${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>`:`<button class="add" data-a="inc" data-v="${m.id}">أضف</button>`}</div>`}).join('');
   return `<div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${esc(c)}</button>`).join('')}</div>${items}${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}`}
  function checkout(){
-  const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(MENU[i].n)} × ${q}</span><span>${fmt(MENU[i].p*q)}</span></div>`).join('');
+  const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
   return `<div class="card"><b>طلبك</b>${l}<div class="row"><span class="ln">التوصيل</span><span class="ln">مجاني</span></div><div class="row"><b>المجموع</b><b>${fmt(tot())}</b></div></div>
   <div class="card"><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
@@ -116,7 +119,7 @@ function customer(){
   S.busy=true;render();
   try{
    const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:f.addr.trim(),
-    items:Object.entries(S.cart).map(([i,q])=>({n:MENU[i].n,q,p:MENU[i].p})),total:tot(),loc:S.loc,status:0,createdAt:serverTimestamp()});
+    items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.loc,status:0,createdAt:serverTimestamp()});
    S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}
    S.cart={};S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
@@ -131,6 +134,7 @@ function customer(){
   else if(a=='order')return order();
   render();window.scrollTo(0,0)});
  $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
+ onSnapshot(collection(db,'menu'),s=>{setMenu(s.docs.length?s.docs.map(d=>d.data()):DEF);if(!CATS.includes(S.cat))S.cat=CATS[0];render()},()=>{});
  if(S.oid){watch()}
  render();
 }
@@ -140,7 +144,7 @@ function restaurant(){
  let orders=[],err='',unsub=null;
  const login=()=>{$.innerHTML=`<header><h1>دخول المطعم</h1></header><div class="card"><label for="em">البريد الإلكتروني</label><input id="em" type="email" autocomplete="username"><label for="pw">كلمة المرور</label><input id="pw" type="password" autocomplete="current-password">${err?`<p class="err">${err}</p>`:''}<button class="btn" id="go">دخول</button></div>`;
   document.getElementById('go').onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(e){err='البريد أو كلمة المرور غير صحيحة.';login()}}};
- const list=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
+ const list0=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
   $.innerHTML=`<header><h1>طلبات المطعم</h1><p class="sub">${n} طلب قيد التنفيذ</p></header>`+(orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${ST[o.status]||''}</span></div>
   <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a></div><div class="ln">${esc(o.address)}</div>${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
   <div style="margin:8px 0">${(o.items||[]).map(i=>`<div>${esc(i.n)} × ${esc(i.q)}</div>`).join('')}</div>
@@ -149,7 +153,39 @@ function restaurant(){
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-id]');
   if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:+b.dataset.s+1})}catch(x){b.disabled=false}}
   if(e.target.id=='out')signOut(auth)});
- onAuthStateChanged(auth,u=>{unsub&&unsub();
+ let authed=false,tab='o',mitems=[],editing=null,msg='',delAsk=false;
+ onSnapshot(collection(db,'menu'),s=>{mitems=s.docs.map(d=>d.data()).sort((a,b)=>(a.ord??0)-(b.ord??0));if(authed)list()},()=>{});
+ const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button></div>`;
+ const admin=()=>{
+  if(editing){const m=editing;return $.innerHTML=`<header><h1>${m.isNew?'صنف جديد':'تعديل صنف'}</h1></header><div class="card">
+  <label for="mn">الاسم</label><input id="mn" value="${esc(m.n)}">
+  <label for="mp">السعر (د.ع)</label><input id="mp" type="number" inputmode="numeric" value="${esc(m.p)}">
+  <label for="mc">القسم</label><input id="mc" list="cl" value="${esc(m.c)}"><datalist id="cl">${[...new Set(mitems.map(x=>x.c))].map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+  <label for="mi">الصورة</label>${m.img?`<img class="ph" style="width:96px;height:96px;margin-bottom:8px" src="${esc(m.img)}" alt="">`:''}
+  <input id="mi" type="file" accept="image/*">${msg?`<p class="err">${msg}</p>`:''}
+  <button class="btn" data-m="save">حفظ</button><button class="btn sec" data-m="cancel">إلغاء</button>
+  ${m.isNew?'':`<button class="btn sec" data-m="del">${delAsk?'تأكيد الحذف النهائي':'حذف الصنف'}</button>`}</div>`}
+  $.innerHTML=`<header><h1>المنيو</h1><p class="sub">${mitems.length} صنف</p></header>`+(mitems.length?'':`<div class="card">المنيو فاضي. حمّل المنيو الحالي حتى تقدر تعدله.<button class="btn" data-m="seed">تحميل المنيو الحالي</button></div>`)+`<button class="btn" data-m="new">+ إضافة صنف</button>`+mitems.map(m=>`<div class="item" style="margin-top:8px"><div style="display:flex;gap:10px;align-items:center">${m.img?`<img class="ph" src="${esc(m.img)}" alt="">`:''}<div><b>${esc(m.n)}</b><span class="price">${fmt(m.p)} • ${esc(m.c)}${m.on===false?' • مخفي':''}</span></div></div><div class="qty"><button class="m" data-m="tog" data-k="${esc(m.id)}">${m.on===false?'إظهار':'إخفاء'}</button><button data-m="edit" data-k="${esc(m.id)}">تعديل</button></div></div>`).join('')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
+ const list=()=>{tab=='o'?list0():admin();$.insertAdjacentHTML('afterbegin',tabs())};
+ $.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m,k=b.dataset.k;const it=mitems.find(x=>String(x.id)==k);
+  try{
+   if(a=='tab'){tab=k;editing=null;delAsk=false}
+   else if(a=='new'){editing={isNew:true,id:Date.now(),n:'',p:'',c:'',img:'',on:true,ord:mitems.length?Math.max(...mitems.map(x=>x.ord??0))+1:0};msg='';delAsk=false}
+   else if(a=='edit'&&it){editing={...it};msg='';delAsk=false}
+   else if(a=='cancel'){editing=null;delAsk=false;msg=''}
+   else if(a=='tog'&&it){await setDoc(doc(db,'menu',String(it.id)),{...it,on:it.on===false})}
+   else if(a=='seed'){for(const m of DEF)await setDoc(doc(db,'menu',String(m.id)),m)}
+   else if(a=='save'){const m=editing,n=(m.n||'').trim(),c=(m.c||'').trim(),pr=Number(m.p);
+    if(!n||!c||m.p===''||!(pr>=0)){msg='اكتب الاسم والقسم والسعر.'}
+    else{const{isNew,...d}=m;d.n=n;d.c=c;d.p=pr;await setDoc(doc(db,'menu',String(d.id)),d);editing=null;msg=''}}
+   else if(a=='del'){if(!delAsk){delAsk=true}else{await deleteDoc(doc(db,'menu',String(editing.id)));editing=null;delAsk=false}}
+  }catch(x){msg='تعذر الحفظ. تأكد من الإنترنت ومن قواعد Firestore.'}
+  list()});
+ $.addEventListener('input',e=>{if(!editing)return;const t=e.target.id;if(t=='mn')editing.n=e.target.value;else if(t=='mp')editing.p=e.target.value;else if(t=='mc')editing.c=e.target.value});
+ $.addEventListener('change',e=>{if(e.target.id!='mi'||!e.target.files[0])return;const r=new FileReader();
+  r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,320/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);editing.img=c.toDataURL('image/jpeg',.7);msg='';list()};im.onerror=()=>{msg='تعذر قراءة الصورة.';list()};im.src=r.result};
+  r.readAsDataURL(e.target.files[0])});
+ onAuthStateChanged(auth,u=>{authed=!!u;unsub&&unsub();
   if(!u){login();return}
   unsub=onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc'),limit(50)),s=>{orders=s.docs.map(d=>({id:d.id,...d.data()}));list()},()=>{$.innerHTML='<div class="empty">تعذر تحميل الطلبات.</div>'});
  });
