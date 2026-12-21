@@ -61,6 +61,8 @@ input,textarea{width:100%;font:inherit;padding:10px 12px;border-radius:10px;bord
 .sh .x{position:absolute;top:12px;left:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:36px;height:36px;border-radius:50%;font:inherit;cursor:pointer}
 .si{height:210px;display:grid;place-items:center;font-size:100px}.si img{max-width:100%;max-height:100%;object-fit:contain;border-radius:16px}
 .sh h3{margin:6px 0 0;font-size:22px}.sh .pr{color:var(--acc);font-weight:800;font-size:20px}
+.st{font-size:12px;font-weight:700;border-radius:99px;padding:2px 10px;margin-inline-start:8px;vertical-align:middle}.st.ok{background:#1f5f35;color:#bff0cf}.st.cl{background:#6b1f1f;color:#ffc9c9}
+.lg{display:flex;gap:6px;margin-top:8px}.lg button{border:1px solid var(--line);background:var(--card);color:var(--mute);font:inherit;font-size:12px;padding:3px 12px;border-radius:99px;cursor:pointer}.lg button.on{border-color:var(--acc);color:var(--acc)}
 </style>
 </head>
 <body>
@@ -94,7 +96,66 @@ const NEXT=['ابدأ التحضير','الطلب جاهز','أرسل مع ال�
 const $=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number(n).toLocaleString('en')+' د.ع';
-const head=()=>`<header><h1>سلمان فود</h1><p class="sub">قرب جامع الإمام علي • من 8 صباحاً إلى 2 ليلاً • <a href="tel:07752212345">اتصل بنا</a></p></header>`;
+const TR=[
+['سلمان فود','سەلمان فوود','Salman Food'],
+['مفتوح الآن','ئێستا کراوەیە','Open now'],
+['مغلق الآن','ئێستا داخراوە','Closed now'],
+['قرب جامع الإمام علي','نزیک مزگەوتی ئیمام عەلی','Near Imam Ali Mosque'],
+['من 8 صباحاً إلى 2 ليلاً','لە 8ی بەیانی تا 2ی شەو','8 AM to 2 AM'],
+['اتصل بنا','پەیوەندیمان پێوە بکە','Call us'],
+['أهلاً بك','بەخێربێیت','Welcome'],
+['اطلب أكلك المفضل','خواردنە دڵخوازەکەت داوا بکە','Order your favorite food'],
+['عرض السلة','بینینی سەبەتە','View cart'],
+['أضف للسلة','بیخە سەبەتەوە','Add to cart'],
+['أضف','زیادکردن','Add'],
+['تم • ','تەواو • ','Done • '],
+['المطعم مغلق حالياً. يمكنك تصفح المنيو، ونستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.','چێشتخانە ئێستا داخراوە. دەتوانیت مینیو ببینیت، و داواکاری وەردەگرین لە 8ی بەیانی تا 2ی شەو.','The restaurant is closed right now. You can browse the menu; we take orders from 8 AM to 2 AM.'],
+['المطعم مغلق حالياً. نستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.','چێشتخانە ئێستا داخراوە. داواکاری وەردەگرین لە 8ی بەیانی تا 2ی شەو.','The restaurant is closed right now. We take orders from 8 AM to 2 AM.'],
+['طلبك وصل للمطعم','داواکارییەکەت گەیشتە چێشتخانە','Your order reached the restaurant'],
+['طلبك','داواکارییەکەت','Your order'],
+['التوصيل','گەیاندن','Delivery'],
+['توصيل','گەیاندن','Delivery'],
+['استلام من المطعم','وەرگرتن لە چێشتخانە','Pickup from restaurant'],
+['مجاني','بێ بەرامبەر','Free'],
+['المجموع','کۆی گشتی','Total'],
+['الاسم','ناو','Name'],
+['رقم الهاتف','ژمارەی تەلەفۆن','Phone number'],
+['العنوان','ناونیشان','Address'],
+['ملاحظات على الطلب (اختياري)','تێبینی لەسەر داواکاری (ئارەزوومەندانە)','Order notes (optional)'],
+['الدفع كاش عند الاستلام.','پارەدان بە کاش لە کاتی وەرگرتن.','Cash on delivery.'],
+['مسح بياناتي المحفوظة على هذا الجهاز','سڕینەوەی زانیارییە پاشەکەوتکراوەکانم لەسەر ئەم ئامێرە','Clear my saved details on this device'],
+['أرسل الطلب','ناردنی داواکاری','Place order'],
+['جاري الإرسال...','ئێستا دەنێردرێت...','Sending...'],
+['رجوع للمنيو','گەڕانەوە بۆ مینیو','Back to menu'],
+['📍 شارك موقعي','📍 شوێنەکەم هاوبەش بکە','📍 Share my location'],
+['✓ تم تحديد موقعك (اضغط للتحديث)','✓ شوێنەکەت دیاری کرا (بکە بۆ نوێکردنەوە)','✓ Location saved (tap to update)'],
+['جاري تحديد موقعك...','ئێستا شوێنەکەت دیاری دەکرێت...','Finding your location...'],
+['تم حفظ موقعك، الدقة تقريباً','شوێنەکەت پاشەکەوت کرا، وردی نزیکەی','Location saved, accuracy about'],
+[' متر.',' مەتر.',' m.'],
+['جهازك لا يدعم تحديد الموقع.','ئامێرەکەت پشتگیری دیاریکردنی شوێن ناکات.','Your device does not support location.'],
+['ما قدرنا نحدد موقعك. اسمح للموقع بالوصول لموقعك من إعدادات Safari، أو اكتب عنوانك بالتفصيل.','نەمانتوانی شوێنەکەت دیاری بکەین. ڕێگە بدە بە شوێنەکەت لە ڕێکخستنەکانی Safari، یان ناونیشانەکەت بە وردی بنووسە.','Could not get your location. Allow location access for Safari in Settings, or type your address in detail.'],
+['اكتب اسمك.','ناوەکەت بنووسە.','Enter your name.'],
+['اكتب رقم هاتف صحيح.','ژمارەی تەلەفۆنی دروست بنووسە.','Enter a valid phone number.'],
+['اكتب عنوان التوصيل.','ناونیشانی گەیاندن بنووسە.','Enter your delivery address.'],
+['تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.','ناردنی داواکاری سەرکەوتوو نەبوو. ئینتەرنێتەکەت بپشکنە و دووبارە هەوڵ بدەوە.','Could not send the order. Check your connection and try again.'],
+['جديد','نوێ','New'],
+['قيد التحضير','لە ئامادەکردندایە','Preparing'],
+['جاهز','ئامادەیە','Ready'],
+['بالطريق','لە ڕێگادایە','On the way'],
+['تم التسليم','گەیەندرا','Delivered'],
+['اطلب مرة ثانية','دووبارە داواکاری بکە','Order again'],
+['د.ع','د.ع','IQD']];
+const CAT={ku:{'الريزو':'ڕیزۆ','صاح':'ساج','جكن فرايز':'جکن فرایز','فنكر':'فینگەر','كرسبي مسحب':'کرسپی','البركر':'بەرگەر','الصلصات':'سۆسەکان','مشروبات':'خواردنەوە'},en:{'الريزو':'Rizo','صاح':'Saj wraps','جكن فرايز':'Chicken fries','فنكر':'Fingers','كرسبي مسحب':'Crispy chicken','البركر':'Burgers','الصلصات':'Sauces','مشروبات':'Drinks'}};
+let LANG='ar';try{LANG=localStorage.getItem('lang')||'ar'}catch(e){}
+const setLang=l=>{LANG=l;try{localStorage.setItem('lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l=='en'?'ltr':'rtl'};
+setLang(LANG);
+const CT=c=>(CAT[LANG]||{})[c]||esc(c);
+const tr=h=>{if(LANG=='ar')return h;const j=LANG=='ku'?1:2,D=Object.fromEntries(TR.map(r=>[r[0],r[j]])),RX=new RegExp(TR.map(r=>r[0]).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'),keep=[];
+ h=h.replace(/<textarea[^>]*>[\s\S]*?<\/textarea>|<input[^>]*>|<img[^>]*>/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
+ h=h.replace(RX,m=>D[m]);return h.replace(/\u0001(\d+)\u0001/g,(_,i)=>keep[i])};
+const hrOpen=()=>{const h=+new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Baghdad',hour:'2-digit',hourCycle:'h23'}).format(new Date());return h>=8||h<2};
+let STORE={closed:false};const isOpen=()=>!STORE.closed&&hrOpen();
+const head=()=>`<header><h1>سلمان فود <span class="st ${isOpen()?'ok':'cl'}">${isOpen()?'مفتوح الآن':'مغلق الآن'}</span></h1><p class="sub">قرب جامع الإمام علي • من 8 صباحاً إلى 2 ليلاً • <a href="tel:07752212345">اتصل بنا</a></p><div class="lg"><button data-a="lang" data-v="ar" class="${LANG=='ar'?'on':''}">عربي</button><button data-a="lang" data-v="ku" class="${LANG=='ku'?'on':''}">کوردی</button><button data-a="lang" data-v="en" class="${LANG=='en'?'on':''}">EN</button></div></header>`;
 
 if(firebaseConfig.apiKey==='PASTE'){$.innerHTML=head()+'<div class="card">لازم تلصق إعدادات Firebase داخل الملف أولاً (السطر اللي فيه firebaseConfig).</div>';throw 0}
 const app=initializeApp(firebaseConfig),db=getFirestore(app),auth=getAuth(app);
@@ -103,7 +164,8 @@ if(location.hash==='#restaurant'){restaurant()}else{customer()}
 
 // ───────── الزبون ─────────
 function customer(){
- const S={scr:'menu',cat:CATS[0],cart:{},f:{name:'',phone:'',addr:'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false,sel:null};
+ const loadC=()=>{try{return JSON.parse(localStorage.getItem('cust')||'{}')}catch(e){return{}}};
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:loadC().name||'',phone:loadC().phone||'',addr:loadC().addr||'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false,sel:null};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
@@ -112,13 +174,13 @@ function customer(){
  const EM={'الريزو':'🍛','صاح':'🌯','جكن فرايز':'🍗','فنكر':'🍟','كرسبي مسحب':'🍗','البركر':'🍔','الصلصات':'🥫','مشروبات':'🥤'};
  const pic=m=>m.img?`<img src="${esc(m.img)}" alt="">`:`<span>${EM[m.c]||'🍽'}</span>`;
  function sheet(){const m=M(S.sel),q=S.cart[m.id]||0;
-  return `<div class="ov" data-a="close"><div class="sh" data-a="keep"><button class="x" data-a="close" aria-label="إغلاق">✕</button><div class="si">${pic(m)}</div><h3>${esc(m.n)}</h3><div class="ln">${esc(m.c||'')}</div><div class="pr">${fmt(m.p)}</div>
+  return `<div class="ov" data-a="close"><div class="sh" data-a="keep"><button class="x" data-a="close" aria-label="إغلاق">✕</button><div class="si">${pic(m)}</div><h3>${esc(m.n)}</h3><div class="ln">${CT(m.c||'')}</div><div class="pr">${fmt(m.p)}</div>
   <div class="qty" style="justify-content:center;margin:14px 0"><button class="m" data-a="dec" data-v="${m.id}" ${q?'':'disabled'} aria-label="إنقاص">−</button><b style="font-size:20px">${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>
   <button class="btn" data-a="addclose" data-v="${m.id}">${q?'تم • '+fmt(m.p*q):'أضف للسلة'}</button></div></div>`}
  function menu(){
   const items=MENU.filter(m=>m.c==S.cat&&m.on!==false).map(m=>{const q=S.cart[m.id]||0;
   return `<div class="gc" data-a="open" data-v="${m.id}"><div class="gi">${pic(m)}${q?`<i class="bd">${q}</i>`:''}</div><b>${esc(m.n)}</b><div class="gp"><span>${fmt(m.p)}</span><button class="add" data-a="inc" data-v="${m.id}" aria-label="أضف">+</button></div></div>`}).join('');
-  return `<div class="hero"><small>أهلاً بك</small><h2>اطلب أكلك المفضل</h2></div><div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${EM[c]||''} ${esc(c)}</button>`).join('')}</div><div class="grid">${items}</div>${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}${S.sel!=null?sheet():''}`}
+  return `${isOpen()?'':'<div class="card" style="border-color:var(--err)">المطعم مغلق حالياً. يمكنك تصفح المنيو، ونستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.</div>'}<div class="hero"><small>أهلاً بك</small><h2>اطلب أكلك المفضل</h2></div><div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${EM[c]||''} ${CT(c)}</button>`).join('')}</div><div class="grid">${items}</div>${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}${S.sel!=null?sheet():''}`}
  function checkout(){
   const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
@@ -127,10 +189,10 @@ function customer(){
   <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}
   ${S.pickup?'':`<label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}`}
   ${S.pickup?'':`<button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}`}
-  <label for="nt">ملاحظات على الطلب (اختياري)</label><textarea id="nt" data-f="note" rows="2">${esc(S.f.note)}</textarea><p class="ln">الدفع كاش عند الاستلام.</p>${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
+  <label for="nt">ملاحظات على الطلب (اختياري)</label><textarea id="nt" data-f="note" rows="2">${esc(S.f.note)}</textarea><p class="ln">الدفع كاش عند الاستلام.</p>${loadC().name?'<button type="button" class="btn sec" style="padding:8px;font-size:13px;font-weight:600" data-a="forget">مسح بياناتي المحفوظة على هذا الجهاز</button>':''}${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
  function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
- function render(){$.innerHTML=head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track())}
+ function render(){$.innerHTML=tr(head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track()))}
  function tg(){
   const f=S.f,L=Object.entries(S.cart).map(([i,q])=>'• '+M(i).n+' × '+q).join('\n');
   tgSend('🔔 طلب جديد\n\n'+f.name.trim()+' - '+f.phone.trim()+'\n'+(S.pickup?'استلام من المطعم':'العنوان: '+f.addr.trim())+'\n\n'+L+'\n\nالمجموع: '+fmt(tot())+(f.note.trim()?'\nملاحظة: '+f.note.trim():'')+(!S.pickup&&S.loc?'\nالموقع: https://www.google.com/maps?q='+S.loc.lat+','+S.loc.lng:'')+'\n\nلوحة المطعم: '+location.href.split('#')[0]+'#restaurant');
@@ -143,6 +205,7 @@ function customer(){
  }
  async function order(){
   S.err={};S.fail='';const f=S.f;
+  if(!isOpen()){S.fail='المطعم مغلق حالياً. نستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.';return render()}
   if(!f.name.trim())S.err.name='اكتب اسمك.';
   if(!/^[0-9٠-٩+ ]{8,}$/.test(f.phone.trim()))S.err.phone='اكتب رقم هاتف صحيح.';
   if(!S.pickup&&!f.addr.trim())S.err.addr='اكتب عنوان التوصيل.';
@@ -151,7 +214,7 @@ function customer(){
   try{
    const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:S.pickup?'':f.addr.trim(),type:S.pickup?'pickup':'delivery',note:f.note.trim(),
     items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.pickup?null:S.loc,status:0,createdAt:serverTimestamp()});
-   S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}tg();
+   S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}tg();try{localStorage.setItem('cust',JSON.stringify({name:f.name.trim(),phone:f.phone.trim(),addr:f.addr.trim()||loadC().addr||''}))}catch(e){}
    S.cart={};S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
  }
@@ -161,16 +224,19 @@ function customer(){
   else if(a=='dec'){S.cart[v]--;if(S.cart[v]<=0)delete S.cart[v]}
   else if(a=='go'){S.scr=v;S.err={};S.fail=''}
   else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
+  else if(a=='lang'){setLang(v)}
   else if(a=='open'){S.sel=v}
   else if(a=='close'){S.sel=null}
   else if(a=='keep'){}
+  else if(a=='forget'){try{localStorage.removeItem('cust')}catch(e){}S.f={name:'',phone:'',addr:'',note:S.f.note}}
   else if(a=='addclose'){if(!S.cart[v])S.cart[v]=1;S.sel=null}
   else if(a=='mode'){S.pickup=v=='1'}
   else if(a=='loc')return getLoc();
   else if(a=='order')return order();
   render();if(['go','new','mode'].includes(a))window.scrollTo(0,0)});
  $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
- onSnapshot(collection(db,'menu'),s=>{setMenu(s.docs.length?s.docs.map(d=>d.data()):DEF);if(!CATS.includes(S.cat))S.cat=CATS[0];render()},()=>{});
+ onSnapshot(collection(db,'menu'),s=>{const all=s.docs.map(d=>d.data());STORE=all.find(x=>x._store)||{closed:false};const it=all.filter(x=>!x._store);setMenu(it.length?it:DEF);if(!CATS.includes(S.cat))S.cat=CATS[0];render()},()=>{});
+ let lastO=isOpen();setInterval(()=>{const o=isOpen();if(o!=lastO){lastO=o;render()}},30000);
  if(S.oid){watch()}
  render();
 }
@@ -190,8 +256,8 @@ function restaurant(){
   if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:(b.dataset.p=='1'&&+b.dataset.s==2)?4:+b.dataset.s+1})}catch(x){b.disabled=false}}
   if(e.target.id=='out')signOut(auth)});
  let authed=false,tab='o',mitems=[],editing=null,msg='',delAsk=false;
- onSnapshot(collection(db,'menu'),s=>{mitems=s.docs.map(d=>d.data()).sort((a,b)=>(a.ord??0)-(b.ord??0));if(authed)list()},()=>{});
- const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button><button data-m="tab" data-k="s" class="${tab=='s'?'on':''}">إحصائيات</button></div>`;
+ onSnapshot(collection(db,'menu'),s=>{const all=s.docs.map(d=>d.data());STORE=all.find(x=>x._store)||{closed:false};mitems=all.filter(x=>!x._store).sort((a,b)=>(a.ord??0)-(b.ord??0));if(authed)list()},()=>{});
+ const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button><button data-m="tab" data-k="s" class="${tab=='s'?'on':''}">إحصائيات</button><button data-m="tab" data-k="q" class="${tab=='q'?'on':''}">QR</button></div><div class="card row" style="align-items:center"><span>${STORE.closed?'🔴 الاستقبال متوقف يدوياً':(hrOpen()?'🟢 مفتوح لاستقبال الطلبات':'🔴 خارج أوقات العمل')}</span><button class="btn sec" style="width:auto;margin:0;padding:8px 14px;font-size:13px" data-m="store">${STORE.closed?'تشغيل الاستقبال':'إيقاف مؤقت'}</button></div>`;
  const admin=()=>{
   if(editing){const m=editing;return $.innerHTML=`<header><h1>${m.isNew?'صنف جديد':'تعديل صنف'}</h1></header><div class="card">
   <label for="mn">الاسم</label><input id="mn" value="${esc(m.n)}">
@@ -210,7 +276,14 @@ function restaurant(){
  $.addEventListener('click',e=>{const b=e.target.closest('[data-pr]');if(!b)return;const o=orders.find(x=>x.id==b.dataset.pr);if(o)printRcpt(o)});
  const stats=()=>{const d0=new Date();d0.setHours(0,0,0,0);const td=orders.filter(o=>(o.createdAt?.toDate?.()||new Date())>=d0);const sum=td.reduce((a,o)=>a+(o.total||0),0),c={};td.forEach(o=>(o.items||[]).forEach(i=>c[i.n]=(c[i.n]||0)+i.q));const top=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,5);
   $.innerHTML=`<header><h1>إحصائيات اليوم</h1></header><div class="card"><div class="row"><span>عدد الطلبات</span><b>${td.length}</b></div><div class="row"><span>المبيعات</span><b>${fmt(sum)}</b></div></div><div class="card"><b>الأكثر طلباً</b>${top.length?top.map(([n,q])=>`<div class="row"><span>${esc(n)}</span><b>${q}</b></div>`).join(''):'<p class="ln">لا توجد طلبات اليوم.</p>'}</div><button class="btn sec" data-m="tgtest">إرسال تنبيه تجريبي لتلگرام</button><button class="btn sec" id="out">تسجيل خروج</button>`};
- const list=()=>{tab=='o'?list0():tab=='m'?admin():stats();$.insertAdjacentHTML('afterbegin',tabs())};
+ let qrFail=false,qrLoad=false;
+ const SITE=()=>location.origin+location.pathname;
+ const qrSvg=()=>{try{const q=window.qrcode(0,'M');q.addData(SITE());q.make();return q.createSvgTag({cellSize:8,margin:2,scalable:true})}catch(e){return''}};
+ const qrView=()=>{
+  if(!window.qrcode&&!qrFail){if(!qrLoad){qrLoad=true;const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=()=>{if(tab=='q')list()};sc.onerror=()=>{qrFail=true;if(tab=='q')list()};document.head.appendChild(sc)}$.innerHTML='<div class="empty">جاري تحميل الكود...</div>';return}
+  const svg=window.qrcode?qrSvg():'';
+  $.innerHTML=`<header><h1>كود QR للمطعم</h1><p class="sub">الزبون يمسحه بكاميرا الهاتف ويفتح الموقع مباشرة.</p></header><div class="card" style="text-align:center"><div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;width:240px;max-width:100%">${svg||'<p class="err">تعذر تحميل مولّد الكود. تأكد من الإنترنت وحدّث الصفحة.</p>'}</div><p class="ln" style="word-break:break-all">${esc(SITE())}</p>${svg?'<button class="btn" data-m="qrprint">🖨 طباعة الكود</button>':''}</div>`};
+ const list=()=>{tab=='o'?list0():tab=='m'?admin():tab=='q'?qrView():stats();$.insertAdjacentHTML('afterbegin',tabs())};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m,k=b.dataset.k;const it=mitems.find(x=>String(x.id)==k);
   try{
    if(a=='tab'){tab=k;editing=null;delAsk=false}
@@ -219,6 +292,8 @@ function restaurant(){
    else if(a=='cancel'){editing=null;delAsk=false;msg=''}
    else if(a=='tog'&&it){await setDoc(doc(db,'menu',String(it.id)),{...it,on:it.on===false})}
    else if(a=='tgtest'){tgSend('✅ تنبيه تجريبي من سلمان فود')}
+   else if(a=='qrprint'){document.getElementById('rcpt').innerHTML=`<div style="text-align:center"><h2>سلمان فود</h2><div style="width:68mm;margin:auto">${qrSvg()}</div><p>امسح الكود واطلب الآن</p><p style="font-size:11px;word-break:break-all">${esc(SITE())}</p></div>`;window.print()}
+   else if(a=='store'){await setDoc(doc(db,'menu','_store'),{_store:true,closed:!STORE.closed})}
    else if(a=='seed'){for(const m of DEF)await setDoc(doc(db,'menu',String(m.id)),m)}
    else if(a=='save'){const m=editing,n=(m.n||'').trim(),c=(m.c||'').trim(),pr=Number(m.p);
     if(!n||!c||m.p===''||!(pr>=0)){msg='اكتب الاسم والقسم والسعر.'}
