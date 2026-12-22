@@ -146,9 +146,11 @@ const TR=[
 ['اطلب مرة ثانية','دووبارە داواکاری بکە','Order again'],
 ['د.ع','د.ع','IQD']];
 const CAT={ku:{'الريزو':'ڕیزۆ','صاح':'ساج','جكن فرايز':'جکن فرایز','فنكر':'فینگەر','كرسبي مسحب':'کرسپی','البركر':'بەرگەر','الصلصات':'سۆسەکان','مشروبات':'خواردنەوە'},en:{'الريزو':'Rizo','صاح':'Saj wraps','جكن فرايز':'Chicken fries','فنكر':'Fingers','كرسبي مسحب':'Crispy chicken','البركر':'Burgers','الصلصات':'Sauces','مشروبات':'Drinks'}};
+const lk=p=>{const d=String(p||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g,'');const k=d.startsWith('964')?'0'+d.slice(3):d;return k.length>=10?k:''};
 let LANG='ar';try{LANG=localStorage.getItem('lang')||'ar'}catch(e){}
 const setLang=l=>{LANG=l;try{localStorage.setItem('lang',l)}catch(e){}document.documentElement.lang=l;document.documentElement.dir=l=='en'?'ltr':'rtl'};
 setLang(LANG);
+const LT=(a,k,e)=>LANG=='ku'?k:LANG=='en'?e:a;
 const CT=c=>(CAT[LANG]||{})[c]||esc(c);
 const tr=h=>{if(LANG=='ar')return h;const j=LANG=='ku'?1:2,D=Object.fromEntries(TR.map(r=>[r[0],r[j]])),RX=new RegExp(TR.map(r=>r[0]).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g'),keep=[];
  h=h.replace(/<textarea[^>]*>[\s\S]*?<\/textarea>|<input[^>]*>|<img[^>]*>/g,m=>{keep.push(m);return '\u0001'+(keep.length-1)+'\u0001'});
@@ -164,8 +166,9 @@ if(location.hash==='#restaurant'){restaurant()}else{customer()}
 
 // ───────── الزبون ─────────
 function customer(){
+ let unL=null;
  const loadC=()=>{try{return JSON.parse(localStorage.getItem('cust')||'{}')}catch(e){return{}}};
- const S={scr:'menu',cat:CATS[0],cart:{},f:{name:loadC().name||'',phone:loadC().phone||'',addr:loadC().addr||'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false,sel:null};
+ const S={scr:'menu',cat:CATS[0],cart:{},f:{name:loadC().name||'',phone:loadC().phone||'',addr:loadC().addr||'',note:''},err:{},busy:false,oid:null,st:0,fail:'',loc:null,locMsg:'',locBad:false,pickup:false,sel:null,lk:'',loy:null,useReward:false};
  try{S.oid=localStorage.getItem('oid')}catch(e){}
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
@@ -177,6 +180,19 @@ function customer(){
   return `<div class="ov" data-a="close"><div class="sh" data-a="keep"><button class="x" data-a="close" aria-label="إغلاق">✕</button><div class="si">${pic(m)}</div><h3>${esc(m.n)}</h3><div class="ln">${CT(m.c||'')}</div><div class="pr">${fmt(m.p)}</div>
   <div class="qty" style="justify-content:center;margin:14px 0"><button class="m" data-a="dec" data-v="${m.id}" ${q?'':'disabled'} aria-label="إنقاص">−</button><b style="font-size:20px">${q}</b><button data-a="inc" data-v="${m.id}" aria-label="زيادة">+</button></div>
   <button class="btn" data-a="addclose" data-v="${m.id}">${q?'تم • '+fmt(m.p*q):'أضف للسلة'}</button></div></div>`}
+ const disc=()=>S.useReward&&S.loy>=10?Math.min(10000,tot()):0;
+ function updateLoy(){const el=document.getElementById('loy');if(!el)return;
+  if(!S.lk||S.loy==null){el.innerHTML='';return}
+  const n=S.loy,m=Math.min(n,10);
+  let h=`<div class="card" style="margin:10px 0 0;padding:10px"><div class="ln" style="color:var(--acc);letter-spacing:2px">${'●'.repeat(m)+'○'.repeat(10-m)}</div>`;
+  if(n>=10){h+=`<div style="font-weight:800;margin:6px 0">${LT('🎁 عندك وجبة مجانية! خصم حتى 10,000 د.ع','🎁 ژەمێکی بێ بەرامبەرت هەیە! داشکاندن تا 10,000 د.ع','🎁 You have a free meal! Up to 10,000 IQD off')}</div><button type="button" class="btn sec" style="padding:8px;font-size:13px" data-a="reward">${S.useReward?LT('إلغاء المكافأة','هەڵوەشاندنەوەی خەڵات','Cancel reward'):LT('استخدم المكافأة','بەکارهێنانی خەڵات','Use reward')}</button>`}
+  else h+=`<div class="ln">${LT(`أختامك: ${n}/10 • باقي ${10-n} طلبات للوجبة المجانية`,`مۆرەکانت: ${n}/10 • ${10-n} داواکاری ماوە بۆ ژەمی بێ بەرامبەر`,`Your stamps: ${n}/10 • ${10-n} more orders for a free meal`)}</div>`;
+  h+=`<div class="ln" style="font-size:12px">${LT('كل 10 طلبات مسلّمة = وجبة مجانية (خصم حتى 10,000 د.ع)','هەر 10 داواکاری = ژەمێکی بێ بەرامبەر (داشکاندن تا 10,000 د.ع)','Every 10 delivered orders = a free meal (up to 10,000 IQD off)')}</div></div>`;
+  el.innerHTML=h}
+ function syncLoy(){const k=lk(S.f.phone),was=S.useReward;
+  if(k!==S.lk){S.lk=k;S.loy=null;S.useReward=false;unL&&unL();unL=null;
+   if(k)unL=onSnapshot(doc(db,'loyalty',k),s=>{S.loy=s.exists()?(s.data().n||0):0;if(S.scr=='checkout')updateLoy()},()=>{S.loy=null;updateLoy()})}
+  updateLoy();if(was&&!S.useReward)render()}
  function menu(){
   const items=MENU.filter(m=>m.c==S.cat&&m.on!==false).map(m=>{const q=S.cart[m.id]||0;
   return `<div class="gc" data-a="open" data-v="${m.id}"><div class="gi">${pic(m)}${q?`<i class="bd">${q}</i>`:''}</div><b>${esc(m.n)}</b><div class="gp"><span>${fmt(m.p)}</span><button class="add" data-a="inc" data-v="${m.id}" aria-label="أضف">+</button></div></div>`}).join('');
@@ -184,18 +200,18 @@ function customer(){
  function checkout(){
   const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
-  return `<div class="card"><b>طلبك</b>${l}<div class="row"><span class="ln">التوصيل</span><span class="ln">مجاني</span></div><div class="row"><b>المجموع</b><b>${fmt(tot())}</b></div></div>
+  return `<div class="card"><b>طلبك</b>${l}<div class="row"><span class="ln">التوصيل</span><span class="ln">مجاني</span></div>${disc()?`<div class="row"><span class="ln">${LT('🎁 خصم الوجبة المجانية','🎁 داشکاندنی ژەمی بێ بەرامبەر','🎁 Free meal discount')}</span><span class="ln">−${fmt(disc())}</span></div>`:''}<div class="row"><b>المجموع</b><b>${fmt(tot()-disc())}</b></div></div>
   <div class="card"><div class="chips"><button data-a="mode" data-v="0" class="${S.pickup?'':'on'}">توصيل</button><button data-a="mode" data-v="1" class="${S.pickup?'on':''}">استلام من المطعم</button></div><label for="n">الاسم</label><input id="n" data-f="name" value="${esc(S.f.name)}" autocomplete="name">${e('name')}
-  <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}
+  <label for="p">رقم الهاتف</label><input id="p" data-f="phone" value="${esc(S.f.phone)}" inputmode="tel" autocomplete="tel">${e('phone')}<div id="loy"></div>
   ${S.pickup?'':`<label for="a">العنوان</label><textarea id="a" data-f="addr" rows="2">${esc(S.f.addr)}</textarea>${e('addr')}`}
   ${S.pickup?'':`<button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}`}
   <label for="nt">ملاحظات على الطلب (اختياري)</label><textarea id="nt" data-f="note" rows="2">${esc(S.f.note)}</textarea><p class="ln">الدفع كاش عند الاستلام.</p>${loadC().name?'<button type="button" class="btn sec" style="padding:8px;font-size:13px;font-weight:600" data-a="forget">مسح بياناتي المحفوظة على هذا الجهاز</button>':''}${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
  function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
- function render(){$.innerHTML=tr(head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track()))}
+ function render(){$.innerHTML=tr(head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track()));if(S.scr=='checkout')syncLoy()}
  function tg(){
   const f=S.f,L=Object.entries(S.cart).map(([i,q])=>'• '+M(i).n+' × '+q).join('\n');
-  tgSend('🔔 طلب جديد\n\n'+f.name.trim()+' - '+f.phone.trim()+'\n'+(S.pickup?'استلام من المطعم':'العنوان: '+f.addr.trim())+'\n\n'+L+'\n\nالمجموع: '+fmt(tot())+(f.note.trim()?'\nملاحظة: '+f.note.trim():'')+(!S.pickup&&S.loc?'\nالموقع: https://www.google.com/maps?q='+S.loc.lat+','+S.loc.lng:'')+'\n\nلوحة المطعم: '+location.href.split('#')[0]+'#restaurant');
+  tgSend('🔔 طلب جديد\n\n'+f.name.trim()+' - '+f.phone.trim()+'\n'+(S.pickup?'استلام من المطعم':'العنوان: '+f.addr.trim())+'\n\n'+L+'\n\nالمجموع: '+fmt(tot()-disc())+(disc()?' (🎁 خصم '+fmt(disc())+')':'')+(f.note.trim()?'\nملاحظة: '+f.note.trim():'')+(!S.pickup&&S.loc?'\nالموقع: https://www.google.com/maps?q='+S.loc.lat+','+S.loc.lng:'')+'\n\nلوحة المطعم: '+location.href.split('#')[0]+'#restaurant');
  }
  function getLoc(){
   if(!navigator.geolocation){S.locBad=true;S.locMsg='جهازك لا يدعم تحديد الموقع.';return render()}
@@ -213,9 +229,9 @@ function customer(){
   S.busy=true;render();
   try{
    const r=await addDoc(collection(db,'orders'),{name:f.name.trim(),phone:f.phone.trim(),address:S.pickup?'':f.addr.trim(),type:S.pickup?'pickup':'delivery',note:f.note.trim(),
-    items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot(),loc:S.pickup?null:S.loc,status:0,createdAt:serverTimestamp()});
+    items:Object.entries(S.cart).map(([i,q])=>({n:M(i).n,q,p:M(i).p})),total:tot()-disc(),reward:disc()>0,discount:disc(),loc:S.pickup?null:S.loc,status:0,createdAt:serverTimestamp()});
    S.oid=r.id;try{localStorage.setItem('oid',r.id)}catch(e){}tg();try{localStorage.setItem('cust',JSON.stringify({name:f.name.trim(),phone:f.phone.trim(),addr:f.addr.trim()||loadC().addr||''}))}catch(e){}
-   S.cart={};S.busy=false;S.scr='track';watch();render();
+   S.cart={};S.useReward=false;S.busy=false;S.scr='track';watch();render();
   }catch(e){S.busy=false;S.fail='تعذر إرسال الطلب. تأكد من الإنترنت وحاول مرة ثانية.';render()}
  }
  $.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v;
@@ -225,6 +241,7 @@ function customer(){
   else if(a=='go'){S.scr=v;S.err={};S.fail=''}
   else if(a=='new'){unsub&&unsub();S.oid=null;try{localStorage.removeItem('oid')}catch(e){}S.scr='menu'}
   else if(a=='lang'){setLang(v)}
+  else if(a=='reward'){S.useReward=!S.useReward}
   else if(a=='open'){S.sel=v}
   else if(a=='close'){S.sel=null}
   else if(a=='keep'){}
@@ -235,6 +252,7 @@ function customer(){
   else if(a=='order')return order();
   render();if(['go','new','mode'].includes(a))window.scrollTo(0,0)});
  $.addEventListener('input',e=>{if(e.target.dataset.f)S.f[e.target.dataset.f]=e.target.value});
+ $.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.f=='phone')syncLoy()});
  onSnapshot(collection(db,'menu'),s=>{const all=s.docs.map(d=>d.data());STORE=all.find(x=>x._store)||{closed:false};const it=all.filter(x=>!x._store);setMenu(it.length?it:DEF);if(!CATS.includes(S.cat))S.cat=CATS[0];render()},()=>{});
  let lastO=isOpen();setInterval(()=>{const o=isOpen();if(o!=lastO){lastO=o;render()}},30000);
  if(S.oid){watch()}
@@ -248,14 +266,17 @@ function restaurant(){
   document.getElementById('go').onclick=async()=>{try{await signInWithEmailAndPassword(auth,document.getElementById('em').value.trim(),document.getElementById('pw').value)}catch(e){err='البريد أو كلمة المرور غير صحيحة.';login()}}};
  const list0=()=>{const n=orders.filter(o=>o.status<4).length;document.title=n?`(${n}) طلبات - سلمان فود`:'سلمان فود';
   $.innerHTML=`<header><h1>طلبات المطعم</h1><p class="sub">${n} طلب قيد التنفيذ</p></header>`+(orders.length?orders.map(o=>`<div class="card"><div class="row"><b>${esc(o.name)}</b><span class="tag">${ST[o.status]||''}</span></div>
-  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> • <a href="${wa(o.phone)}" target="_blank" rel="noopener">واتساب</a></div>${o.type=='pickup'?'<div><span class="tag">استلام من المطعم</span></div>':''}${o.note?`<div class="ln">📝 ${esc(o.note)}</div>`:''}<div class="ln">${esc(o.address)}</div>${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
+  <div class="ln"><a href="tel:${esc(o.phone)}">${esc(o.phone)}</a> • <a href="${wa(o.phone)}" target="_blank" rel="noopener">واتساب</a></div>${o.type=='pickup'?'<div><span class="tag">استلام من المطعم</span></div>':''}${o.note?`<div class="ln">📝 ${esc(o.note)}</div>`:''}<div class="ln">${esc(o.address)}</div><div class="ln">🏅 أختام الزبون: ${LOY[lk(o.phone)]||0}/10</div>${o.reward?`<div><span class="tag">🎁 مكافأة: خصم ${fmt(o.discount||0)}</span></div>`:''}${o.reward&&o.status<4&&(LOY[lk(o.phone)]||0)<10?'<div class="err">⚠ رصيد الأختام غير كافٍ لهذه المكافأة، لا تقبل الخصم.</div>':''}${o.loc?`<div><a style="color:var(--pri);font-weight:600" href="https://www.google.com/maps?q=${+o.loc.lat},${+o.loc.lng}" target="_blank" rel="noopener">📍 افتح موقع الزبون بالخريطة</a></div>`:''}
   <div style="margin:8px 0">${(o.items||[]).map(i=>`<div>${esc(i.n)} × ${esc(i.q)}</div>`).join('')}</div>
   <div class="row"><b>المجموع</b><b>${fmt(o.total||0)}</b></div><button class="btn sec" style="margin-top:8px" data-pr="${esc(o.id)}">🖨 طباعة الوصل</button>
   ${o.status<4?`<button class="btn" data-id="${esc(o.id)}" data-s="${o.status}" data-p="${o.type=='pickup'?1:0}">${o.type=='pickup'&&o.status==2?'تم الاستلام':NEXT[o.status]}</button>`:''}</div>`).join(''):'<div class="empty">ما وصل أي طلب بعد.</div>')+'<button class="btn sec" id="out">تسجيل خروج</button>'};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-id]');
-  if(b){b.disabled=true;try{await updateDoc(doc(db,'orders',b.dataset.id),{status:(b.dataset.p=='1'&&+b.dataset.s==2)?4:+b.dataset.s+1})}catch(x){b.disabled=false}}
+  if(b){b.disabled=true;try{const o=orders.find(x=>x.id==b.dataset.id),ns=(b.dataset.p=='1'&&+b.dataset.s==2)?4:+b.dataset.s+1;
+   await updateDoc(doc(db,'orders',b.dataset.id),ns==4?{status:ns,stamped:true}:{status:ns});
+   if(ns==4&&o&&!o.stamped){const k=lk(o.phone);if(k){const cur=LOY[k]||0;await setDoc(doc(db,'loyalty',k),{n:o.reward?Math.max(0,cur-10):cur+1})}}}catch(x){b.disabled=false}}
   if(e.target.id=='out')signOut(auth)});
- let authed=false,tab='o',mitems=[],editing=null,msg='',delAsk=false;
+ let LOY={},authed=false,tab='o',mitems=[],editing=null,msg='',delAsk=false;
+ onSnapshot(collection(db,'loyalty'),s=>{LOY={};s.docs.forEach(d=>LOY[d.id]=d.data().n||0);if(authed)list()},()=>{});
  onSnapshot(collection(db,'menu'),s=>{const all=s.docs.map(d=>d.data());STORE=all.find(x=>x._store)||{closed:false};mitems=all.filter(x=>!x._store).sort((a,b)=>(a.ord??0)-(b.ord??0));if(authed)list()},()=>{});
  const tabs=()=>`<div class="chips"><button data-m="tab" data-k="o" class="${tab=='o'?'on':''}">الطلبات</button><button data-m="tab" data-k="m" class="${tab=='m'?'on':''}">المنيو</button><button data-m="tab" data-k="s" class="${tab=='s'?'on':''}">إحصائيات</button><button data-m="tab" data-k="q" class="${tab=='q'?'on':''}">QR</button></div><div class="card row" style="align-items:center"><span>${STORE.closed?'🔴 الاستقبال متوقف يدوياً':(hrOpen()?'🟢 مفتوح لاستقبال الطلبات':'🔴 خارج أوقات العمل')}</span><button class="btn sec" style="width:auto;margin:0;padding:8px 14px;font-size:13px" data-m="store">${STORE.closed?'تشغيل الاستقبال':'إيقاف مؤقت'}</button></div>`;
  const admin=()=>{
@@ -282,7 +303,7 @@ function restaurant(){
  const qrView=()=>{
   if(!window.qrcode&&!qrFail){if(!qrLoad){qrLoad=true;const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=()=>{if(tab=='q')list()};sc.onerror=()=>{qrFail=true;if(tab=='q')list()};document.head.appendChild(sc)}$.innerHTML='<div class="empty">جاري تحميل الكود...</div>';return}
   const svg=window.qrcode?qrSvg():'';
-  $.innerHTML=`<header><h1>كود QR للمطعم</h1><p class="sub">الزبون يمسحه بكاميرا الهاتف ويفتح الموقع مباشرة.</p></header><div class="card" style="text-align:center"><div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;width:240px;max-width:100%">${svg||'<p class="err">تعذر تحميل مولّد الكود. تأكد من الإنترنت وحدّث الصفحة.</p>'}</div><p class="ln" style="word-break:break-all">${esc(SITE())}</p>${svg?'<button class="btn" data-m="qrprint">🖨 طباعة الكود</button>':''}</div>`};
+  $.innerHTML=`<header><h1>كود QR للمطعم</h1><p class="sub">الزبون يمسحه بكاميرا الهاتف ويفتح الموقع مباشرة.</p></header><div class="card" style="text-align:center"><div style="background:#fff;padding:12px;border-radius:12px;display:inline-block;width:240px;max-width:100%">${svg||'<p class="err">تعذر تحميل مولّد الكود. تأكد من الإنترنت وحدّث الصفحة.</p>'}</div><p class="ln" dir="ltr" style="word-break:break-all">${esc(SITE())}</p>${svg?'<button class="btn" data-m="qrprint">🖨 طباعة الكود</button>':''}</div>`};
  const list=()=>{tab=='o'?list0():tab=='m'?admin():tab=='q'?qrView():stats();$.insertAdjacentHTML('afterbegin',tabs())};
  $.addEventListener('click',async e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m,k=b.dataset.k;const it=mitems.find(x=>String(x.id)==k);
   try{
@@ -292,7 +313,7 @@ function restaurant(){
    else if(a=='cancel'){editing=null;delAsk=false;msg=''}
    else if(a=='tog'&&it){await setDoc(doc(db,'menu',String(it.id)),{...it,on:it.on===false})}
    else if(a=='tgtest'){tgSend('✅ تنبيه تجريبي من سلمان فود')}
-   else if(a=='qrprint'){document.getElementById('rcpt').innerHTML=`<div style="text-align:center"><h2>سلمان فود</h2><div style="width:68mm;margin:auto">${qrSvg()}</div><p>امسح الكود واطلب الآن</p><p style="font-size:11px;word-break:break-all">${esc(SITE())}</p></div>`;window.print()}
+   else if(a=='qrprint'){document.getElementById('rcpt').innerHTML=`<div style="text-align:center"><h2>سلمان فود</h2><div style="width:68mm;margin:auto">${qrSvg()}</div><p>امسح الكود واطلب الآن</p><p dir="ltr" style="font-size:11px;word-break:break-all">${esc(SITE())}</p></div>`;window.print()}
    else if(a=='store'){await setDoc(doc(db,'menu','_store'),{_store:true,closed:!STORE.closed})}
    else if(a=='seed'){for(const m of DEF)await setDoc(doc(db,'menu',String(m.id)),m)}
    else if(a=='save'){const m=editing,n=(m.n||'').trim(),c=(m.c||'').trim(),pr=Number(m.p);
