@@ -173,7 +173,7 @@ function customer(){
  const cnt=()=>Object.values(S.cart).reduce((a,b)=>a+b,0);
  const tot=()=>Object.entries(S.cart).reduce((a,[i,q])=>a+M(i).p*q,0);
  let unsub=null;
- function watch(){unsub&&unsub();unsub=onSnapshot(doc(db,'orders',S.oid),s=>{if(!s.exists()){S.oid=null;S.scr='menu'}else{S.st=s.data().status||0;S.scr='track'}render()},()=>{S.oid=null;S.scr='menu';render()})}
+ function watch(){unsub&&unsub();unsub=onSnapshot(doc(db,'orders',S.oid),s=>{if(!s.exists()){S.oid=null;S.scr='menu'}else{S.st=s.data().status||0;if(S.st>=4){try{localStorage.removeItem('oid')}catch(e){}}}render()},()=>{S.oid=null;S.scr='menu';render()})}
  const EM={'الريزو':'🍛','صاح':'🌯','جكن فرايز':'🍗','فنكر':'🍟','كرسبي مسحب':'🍗','البركر':'🍔','الصلصات':'🥫','مشروبات':'🥤'};
  const pic=m=>m.img?`<img src="${esc(m.img)}" alt="">`:`<span>${EM[m.c]||'🍽'}</span>`;
  function sheet(){const m=M(S.sel),q=S.cart[m.id]||0;
@@ -196,7 +196,7 @@ function customer(){
  function menu(){
   const items=MENU.filter(m=>m.c==S.cat&&m.on!==false).map(m=>{const q=S.cart[m.id]||0;
   return `<div class="gc" data-a="open" data-v="${m.id}"><div class="gi">${pic(m)}${q?`<i class="bd">${q}</i>`:''}</div><b>${esc(m.n)}</b><div class="gp"><span>${fmt(m.p)}</span><button class="add" data-a="inc" data-v="${m.id}" aria-label="أضف">+</button></div></div>`}).join('');
-  return `${isOpen()?'':'<div class="card" style="border-color:var(--err)">المطعم مغلق حالياً. يمكنك تصفح المنيو، ونستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.</div>'}<div class="hero"><small>أهلاً بك</small><h2>اطلب أكلك المفضل</h2></div><div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${EM[c]||''} ${CT(c)}</button>`).join('')}</div><div class="grid">${items}</div>${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}${S.sel!=null?sheet():''}`}
+  return `${isOpen()?'':'<div class="card" style="border-color:var(--err)">المطعم مغلق حالياً. يمكنك تصفح المنيو، ونستقبل الطلبات من 8 صباحاً إلى 2 ليلاً.</div>'}${S.oid?`<div class="card" data-a="go" data-v="track" style="cursor:pointer;border-color:var(--acc)"><div class="row"><b>${LT('📦 طلبك الحالي','📦 داواکارییە ئێستاکەت','📦 Your current order')}</b><span class="tag">${ST[S.st]}</span></div><div class="ln">${LT('اضغط لمتابعة طلبك','بکە بۆ بەدواداچوون','Tap to track your order')}</div></div>`:''}<div class="hero"><small>أهلاً بك</small><h2>اطلب أكلك المفضل</h2></div><div class="chips">${CATS.map(c=>`<button data-a="cat" data-v="${esc(c)}" class="${c==S.cat?'on':''}">${EM[c]||''} ${CT(c)}</button>`).join('')}</div><div class="grid">${items}</div>${cnt()?`<div class="bar"><button data-a="go" data-v="checkout"><span>عرض السلة (${cnt()})</span><span>${fmt(tot())}</span></button></div>`:''}${S.sel!=null?sheet():''}`}
  function checkout(){
   const l=Object.entries(S.cart).map(([i,q])=>`<div class="row"><span>${esc(M(i).n)} × ${q}</span><span>${fmt(M(i).p*q)}</span></div>`).join('');
   const e=k=>S.err[k]?`<p class="err">${S.err[k]}</p>`:'';
@@ -207,7 +207,7 @@ function customer(){
   ${S.pickup?'':`<button type="button" class="btn sec" data-a="loc">${S.loc?'✓ تم تحديد موقعك (اضغط للتحديث)':'📍 شارك موقعي'}</button>${S.locMsg?`<p class="${S.locBad?'err':'ln'}">${S.locMsg}</p>`:''}`}
   <label for="nt">ملاحظات على الطلب (اختياري)</label><textarea id="nt" data-f="note" rows="2">${esc(S.f.note)}</textarea><p class="ln">الدفع كاش عند الاستلام.</p>${loadC().name?'<button type="button" class="btn sec" style="padding:8px;font-size:13px;font-weight:600" data-a="forget">مسح بياناتي المحفوظة على هذا الجهاز</button>':''}${S.fail?`<p class="err">${S.fail}</p>`:''}</div>
   <button class="btn" data-a="order" ${S.busy?'disabled':''}>${S.busy?'جاري الإرسال...':'أرسل الطلب'}</button><button class="btn sec" data-a="go" data-v="menu">رجوع للمنيو</button>`}
- function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div><button class="btn" data-a="new">اطلب مرة ثانية</button>`}
+ function track(){return `<div class="card"><div class="row"><b>طلبك وصل للمطعم</b><span class="tag">${ST[S.st]}</span></div><ul class="steps">${ST.map((t,i)=>`<li class="${i<S.st?'done':i==S.st?'now':''}"><i></i>${t}</li>`).join('')}</ul></div>${S.st>=4?'<button class="btn" data-a="new">اطلب مرة ثانية</button>':'<button class="btn" data-a="go" data-v="menu">رجوع للمنيو</button>'}`}
  function render(){$.innerHTML=tr(head()+(S.scr=='menu'?menu():S.scr=='checkout'?checkout():track()));if(S.scr=='checkout')syncLoy()}
  function tg(){
   const f=S.f,L=Object.entries(S.cart).map(([i,q])=>'• '+M(i).n+' × '+q).join('\n');
